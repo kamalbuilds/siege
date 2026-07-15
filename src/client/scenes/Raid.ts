@@ -78,6 +78,7 @@ export type RaidData = { keep: Keep; firstSession?: boolean; isRevenge?: boolean
 
 export class Raid extends Phaser.Scene {
   private keep!: Keep;
+  private isRevenge = false;
   private firstSession = false;
   private built!: BuiltKeep;
   private recorder = new Recorder();
@@ -141,6 +142,7 @@ export class Raid extends Phaser.Scene {
   init(data: RaidData): void {
     this.keep = data.keep;
     this.firstSession = data.firstSession ?? false;
+    this.isRevenge = data.isRevenge ?? false;
     this.gemHp = GEM_MAX_HP;
     this.prevGemHp = GEM_MAX_HP;
     this.shotsUsed = 0;
@@ -257,6 +259,13 @@ export class Raid extends Phaser.Scene {
     this.armed = true;
     this.noteText?.destroy();
     this.noteText = undefined;
+    // Personal drama stamp: you are cracking a named keep (judge #1 for SIEGE UX)
+    const defName = this.keep.isAi ? this.keep.owner : `u/${this.keep.owner}`;
+    showTitleStamp(this, this.isRevenge ? `REVENGE · ${defName}` : `CRACKING ${defName}`, COLORS.flagGold, {
+      size: 36,
+      holdMs: 520,
+      y: VIEW.H * 0.22,
+    });
     this.loadStone();
   }
 
@@ -1389,14 +1398,28 @@ export class Raid extends Phaser.Scene {
     sfx.gemShatter();
 
     // Bigger breach celebration: white flash, zoom punch, confetti, BREACHED stamp
-    this.screenFlash(0xffffff, 0.85, 80);
-    this.cameraZoomPunch(1.12, 90, 220);
-    this.cameras.main.shake(280, 0.018);
+    // (Phaser game-feel stack: flash + shake + multi-burst + dual stamps)
+    this.screenFlash(0xffffff, 0.95, 100);
+    this.screenFlash(COLORS.gemGlow, 0.45, 160);
+    this.cameraZoomPunch(1.16, 100, 260);
+    this.cameras.main.shake(340, 0.024);
     this.spawnConfettiBurst(p.x, p.y);
     this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.42);
+    this.spawnConfettiBurst(VIEW.W * 0.25, VIEW.H * 0.35);
+    this.spawnConfettiBurst(VIEW.W * 0.75, VIEW.H * 0.35);
+    // Expanding gold ring at gem death
+    const ring = this.add.circle(p.x, p.y, 10, COLORS.flagGold, 0).setDepth(42).setStrokeStyle(4, COLORS.flagGold, 0.95);
+    this.tweens.add({
+      targets: ring,
+      scale: 12,
+      alpha: 0,
+      duration: 480,
+      ease: "Cubic.easeOut",
+      onComplete: () => ring.destroy(),
+    });
     showTitleStamp(this, "BREACHED!", COLORS.tntRed, {
-      size: 58,
-      holdMs: 400,
+      size: 64,
+      holdMs: 480,
       y: VIEW.H * 0.34,
     });
 
