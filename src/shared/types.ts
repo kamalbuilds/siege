@@ -129,4 +129,6 @@ export interface PlayerProfile {
   shotsLeft: number; // today's remaining raid shots
   hasKeep: boolean;
   unreadRaids: number;
+  /** Live Reddit identity when loaded on init. */
+  crest?: import("./crest").SnooCrest;
 }

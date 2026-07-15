@@ -37,6 +37,7 @@ async function jsonFetch<T>(path: string, init?: RequestInit): Promise<T> {
 export type BootstrapResponse = {
   profile: PlayerProfile;
   nightReportPending: boolean;
+  crest?: import("../../shared/crest").SnooCrest;
 };
 
 export type KeepResponse = { keep: Keep | null };
@@ -100,15 +101,24 @@ export const api = {
    * Matchmake a raid target. Optional revengeTargetKeepId uses the server
    * revenge exception (spec §6.5). Degrades to band matchmake when omitted.
    */
-  matchmake(opts?: { revengeTargetKeepId?: string }): Promise<TargetKeepResponse & { revenge?: boolean }> {
-    const body =
-      opts?.revengeTargetKeepId != null && opts.revengeTargetKeepId !== ""
-        ? { revengeTargetKeepId: opts.revengeTargetKeepId }
-        : {};
-    return jsonFetch<TargetKeepResponse & { revenge?: boolean }>("/api/matchmake", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
+  matchmake(opts?: {
+    revengeTargetKeepId?: string;
+    challengeUsername?: string;
+  }): Promise<TargetKeepResponse & { revenge?: boolean; friendChallenge?: boolean }> {
+    const body: { revengeTargetKeepId?: string; challengeUsername?: string } = {};
+    if (opts?.revengeTargetKeepId != null && opts.revengeTargetKeepId !== "") {
+      body.revengeTargetKeepId = opts.revengeTargetKeepId;
+    }
+    if (opts?.challengeUsername != null && opts.challengeUsername !== "") {
+      body.challengeUsername = opts.challengeUsername;
+    }
+    return jsonFetch<TargetKeepResponse & { revenge?: boolean; friendChallenge?: boolean }>(
+      "/api/matchmake",
+      {
+        method: "POST",
+        body: JSON.stringify(body),
+      }
+    );
   },
   // CONTRACT-GAP: revenge target passed via optional { targetKeepId } (spec
   // §6.5 revenge exception); server ignores it for normal matchmaking.

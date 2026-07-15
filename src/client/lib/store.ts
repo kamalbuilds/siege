@@ -18,9 +18,21 @@ export type RevengeTarget = {
   ts: number;
 };
 
+/** Last completed raid recap for Home power-fantasy chip. */
+export type LastRaidRecap = {
+  breached: boolean;
+  defender: string;
+  defenderIsAi: boolean;
+  ratingDelta: number;
+  loot: number;
+  shotsUsed: number;
+  ts: number;
+};
+
 const RATING_SNAPSHOT_KEY = "siege:lastSessionRating";
 const REVENGE_TARGETS_KEY = "siege:revengeTargets";
 const NIGHT_BANNER_KEY = "siege:showNightRatingBanner";
+const LAST_RAID_KEY = "siege:lastRaidRecap";
 
 function readLastSessionRating(): number | null {
   try {
@@ -77,6 +89,26 @@ function writeNightBannerFlag(on: boolean): void {
   }
 }
 
+function readLastRaidRecap(): LastRaidRecap | null {
+  try {
+    const raw = localStorage.getItem(LAST_RAID_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LastRaidRecap;
+    if (!parsed || typeof parsed.defender !== "string") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastRaidRecap(recap: LastRaidRecap): void {
+  try {
+    localStorage.setItem(LAST_RAID_KEY, JSON.stringify(recap));
+  } catch {
+    /* ignore */
+  }
+}
+
 class Store {
   profile: PlayerProfile = {
     username: "you",
@@ -102,9 +134,17 @@ class Store {
   revengeTargets: RevengeTarget[] = readRevengeTargets();
   /** One-shot overnight rating delta banner on Home. */
   showNightRatingBanner = readNightBannerFlag();
+  /** Last raid you finished (Home "LAST RAID" chip + rating ghost). */
+  lastRaid: LastRaidRecap | null = readLastRaidRecap();
 
   setProfile(p: PlayerProfile): void {
     this.profile = p;
+  }
+
+  /** Call after a real raid settles so Home can flash the highlight. */
+  setLastRaid(recap: LastRaidRecap): void {
+    this.lastRaid = recap;
+    writeLastRaidRecap(recap);
   }
 
   /**

@@ -90,6 +90,9 @@ export type ButtonOpts = {
   textColor?: number;
   icon?: string;
   size?: number;
+  /** One-line power-fantasy subtitle under the verb (King of Thieves style). */
+  subtitle?: string;
+  subtitleColor?: number;
 };
 
 /** Gold/wood CTA button. Returns the container; wires pointer + hover + press. */
@@ -104,6 +107,7 @@ export function button(
   const w = opts.w ?? 200;
   const h = opts.h ?? 48;
   const fill = opts.fill ?? COLORS.flagGold;
+  const hasSub = Boolean(opts.subtitle);
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   g.fillStyle(COLORS.woodFrameLo, 1);
@@ -117,13 +121,15 @@ export function button(
   c.add(g);
 
   let tx = 0;
+  const iconY = hasSub ? -8 : 0;
   if (opts.icon) {
-    const ico = scene.add.image(-w / 2 + 24, 0, opts.icon);
+    const ico = scene.add.image(-w / 2 + 26, iconY, opts.icon).setScale(hasSub ? 1.15 : 1);
     c.add(ico);
-    tx = 12;
+    tx = 14;
   }
+  const titleY = hasSub ? -9 : 0;
   const t = scene.add
-    .text(tx, 0, text, {
+    .text(tx, titleY, text, {
       fontFamily: FONT_DISPLAY,
       fontSize: `${opts.size ?? 19}px`,
       color: css(opts.textColor ?? COLORS.ink),
@@ -132,8 +138,23 @@ export function button(
     .setOrigin(0.5);
   c.add(t);
 
-  c.setSize(w, h);
-  c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+  if (opts.subtitle) {
+    const sub = scene.add
+      .text(tx, 12, opts.subtitle, {
+        fontFamily: FONT_BODY,
+        fontSize: "12px",
+        color: css(opts.subtitleColor ?? COLORS.ink),
+      })
+      .setOrigin(0.5)
+      .setAlpha(0.78);
+    c.add(sub);
+  }
+
+  // Min 44px one-thumb targets (mobile)
+  const hitH = Math.max(h, 44);
+  const hitW = Math.max(w, 44);
+  c.setSize(hitW, hitH);
+  c.setInteractive(new Phaser.Geom.Rectangle(-hitW / 2, -hitH / 2, hitW, hitH), Phaser.Geom.Rectangle.Contains);
   c.on("pointerover", () => scene.tweens.add({ targets: c, scale: 1.05, duration: 90 }));
   c.on("pointerout", () => scene.tweens.add({ targets: c, scale: 1, duration: 90 }));
   c.on("pointerdown", () => {

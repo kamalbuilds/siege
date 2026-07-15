@@ -37,6 +37,8 @@ import {
   setUserKeepId,
   topN,
 } from "../core/redis";
+import { loadSnooCrest } from "../core/crest";
+import { friendChallengeLine } from "../../shared/crest";
 
 export const api = new Hono();
 
@@ -94,8 +96,63 @@ api.get("/init", async (c) => {
   await ensureSeed();
   const username = await requireUsername();
   if (!username) return reject(c, "UNAUTHENTICATED", 401);
-  const profile = await buildProfile(username);
-  return c.json({ profile, nightReportPending: profile.unreadRaids > 0 });
+  const [profile, crest] = await Promise.all([buildProfile(username), loadSnooCrest(username)]);
+  profile.crest = crest;
+  return c.json({ profile, nightReportPending: profile.unreadRaids > 0, crest });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/challenge — clipboard payload to dare a friend to raid you / each other
+// ---------------------------------------------------------------------------
+
+api.post("/challenge", async (c) => {
+  const username = await requireUsername();
+  if (!username) return reject(c, "UNAUTHENTICATED", 401);
+  let body: { targetUsername?: string };
+  try {
+    body = (await c.req.json()) as { targetUsername?: string };
+  } catch {
+    return reject(c, "BAD_JSON", 400);
+  }
+  const target = (body.targetUsername ?? "").trim().replace(/^u\//i, "");
+  if (!target || !/^[A-Za-z0-9_-]{2,32}$/.test(target)) return reject(c, "BAD_USERNAME", 400);
+  if (target.toLowerCase() === username.toLowerCase()) return reject(c, "SELF_CHALLENGE", 400);
+
+  const [me, them, myKeepId, theirKeepId] = await Promise.all([
+    loadSnooCrest(username),
+    loadSnooCrest(target),
+    getUserKeepId(username),
+    getUserKeepId(target),
+  ]);
+  const text = friendChallengeLine({
+    game: "SIEGE",
+    challenger: username,
+    target,
+    hook: theirKeepId
+      ? `I dare you to crack my keep. Your keep is already marked. ${me.renownLabel} vs ${them.renownLabel}.`
+      : `Build a keep in SIEGE so I can raid you. ${me.renownLabel} here. Your walls won't last.`,
+  });
+
+  // Feed-native share when opened from a post (Wreckage pattern). Clipboard is fallback.
+  let commentId: string | null = null;
+  if (context.postId) {
+    try {
+      const comment = await reddit.submitComment({ id: context.postId, text });
+      commentId = comment.id;
+    } catch (err) {
+      console.error("[challenge] submitComment failed:", err);
+    }
+  }
+
+  return c.json({
+    ok: true as const,
+    me,
+    them,
+    text,
+    myHasKeep: !!myKeepId,
+    theirHasKeep: !!theirKeepId,
+    commentId,
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -183,11 +240,28 @@ api.post("/matchmake", async (c) => {
   const username = await requireUsername();
   if (!username) return reject(c, "UNAUTHENTICATED", 401);
 
-  let body: { revengeTargetKeepId?: string } = {};
+  let body: { revengeTargetKeepId?: string; challengeUsername?: string } = {};
   try {
-    body = (await c.req.json()) as { revengeTargetKeepId?: string };
+    body = (await c.req.json()) as { revengeTargetKeepId?: string; challengeUsername?: string };
   } catch {
     // no body is fine, this endpoint has no required fields
+  }
+
+  // Friend challenge: raid a specific u/username's keep when they have one.
+  if (body.challengeUsername) {
+    const targetName = body.challengeUsername.trim().replace(/^u\//i, "");
+    if (!targetName || !/^[A-Za-z0-9_-]{2,32}$/.test(targetName)) {
+      return reject(c, "BAD_USERNAME", 400);
+    }
+    if (targetName.toLowerCase() === username.toLowerCase()) return reject(c, "SELF_RAID");
+    const keepId = await getUserKeepId(targetName);
+    if (!keepId) return reject(c, "FRIEND_NO_KEEP", 404);
+    const target = await getKeep(keepId);
+    if (!target) return reject(c, "KEEP_NOT_FOUND", 404);
+    if (await hasRaidedToday(username, target.id)) return reject(c, "ALREADY_RAIDED_TODAY");
+    if (await isShielded(keepId)) return reject(c, "TARGET_SHIELDED");
+    const crest = await loadSnooCrest(targetName);
+    return c.json({ keep: target, revenge: false, friendChallenge: true, crest });
   }
 
   // Revenge exception (spec §6.5.5): always raidable, still no-repeat, still costs a shot.
