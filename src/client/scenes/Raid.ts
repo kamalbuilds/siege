@@ -114,6 +114,10 @@ export class Raid extends Phaser.Scene {
   private noteText: Phaser.GameObjects.Text | undefined;
   private hintText: Phaser.GameObjects.Text | undefined;
   private tutorialHint: Phaser.GameObjects.Text | undefined;
+  /** Pulsing finger near slingshot on first aim of the raid. */
+  private tutorialFinger: Phaser.GameObjects.Image | undefined;
+  private tutorialFingerFaded = false;
+  private shotCounterText: Phaser.GameObjects.Text | undefined;
   private firstGemHitCelebrated = false;
   private lootHudTarget = { x: VIEW.W / 2, y: HUD_Y + 20 };
   /** Viral recap stats for highlight card / meme stamps. */
@@ -146,6 +150,9 @@ export class Raid extends Phaser.Scene {
     this.recorder = new Recorder();
     this.pips.length = 0;
     this.tutorialHint = undefined;
+    this.tutorialFinger = undefined;
+    this.tutorialFingerFaded = false;
+    this.shotCounterText = undefined;
     this.firstGemHitCelebrated = false;
     this.hitStopUntil = 0;
     this.gemHitThisShot = false;
@@ -183,6 +190,17 @@ export class Raid extends Phaser.Scene {
       const pip = this.add.image(VIEW.W - 90 + i * 24, HUD_Y + 22, "tex-stone").setScale(1.1);
       this.pips.push(pip);
     }
+    this.shotCounterText = this.add
+      .text(VIEW.W - 66, HUD_Y + 42, `${PROJECTILES_PER_RAID}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "16px",
+        color: css(COLORS.parchment),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(21);
 
     this.aimGlowG = this.add.graphics().setDepth(14);
     this.aimG = this.add.graphics().setDepth(15);
@@ -251,8 +269,147 @@ export class Raid extends Phaser.Scene {
         30
       );
     }
+    // First aim of the raid: pulsing finger near slingshot (always; firstSession gets extra text)
+    if (this.shotsUsed === 0 && !this.tutorialFinger && !this.tutorialFingerFaded) {
+      this.showTutorialFinger();
+    }
     if (this.firstSession && this.shotsUsed === 0 && !this.tutorialHint) {
       this.showFirstSessionTutorial();
+    }
+    // Last remaining stone: red LAST SHOT pulse on the counter
+    const remaining = PROJECTILES_PER_RAID - this.shotsUsed;
+    if (remaining === 1) {
+      this.pulseShotCounter(1, true);
+    }
+  }
+
+  /** Pulsing finger/hand icon near the slingshot for the first pull of the raid. */
+  private showTutorialFinger(): void {
+    if (this.tutorialFinger || this.tutorialFingerFaded) return;
+    const fx = this.anchor.x + 36;
+    const fy = this.anchor.y + 28;
+    this.tutorialFinger = this.add
+      .image(fx, fy, "tex-finger")
+      .setDepth(32)
+      .setScale(0.9)
+      .setAlpha(0)
+      .setAngle(-18);
+    this.tweens.add({
+      targets: this.tutorialFinger,
+      alpha: 1,
+      scale: 1.05,
+      duration: 280,
+      ease: "Back.out",
+    });
+    // Idle pulse + micro-drag bob so the pull direction reads
+    this.tweens.add({
+      targets: this.tutorialFinger,
+      scale: 1.14,
+      y: fy + 10,
+      duration: 520,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
+  /** Fade out after stretch crosses 20%. Safe to call repeatedly. */
+  private fadeTutorialFinger(): void {
+    if (!this.tutorialFinger || this.tutorialFingerFaded) return;
+    this.tutorialFingerFaded = true;
+    const finger = this.tutorialFinger;
+    this.tweens.killTweensOf(finger);
+    this.tweens.add({
+      targets: finger,
+      alpha: 0,
+      scale: 0.85,
+      duration: 220,
+      ease: "Quad.easeOut",
+      onComplete: () => {
+        if (this.tutorialFinger === finger) {
+          finger.destroy();
+          this.tutorialFinger = undefined;
+        } else {
+          finger.destroy();
+        }
+      },
+    });
+  }
+
+  /** Hard destroy on first release (even if already faded mid-tween). */
+  private destroyTutorialFinger(): void {
+    this.tutorialFingerFaded = true;
+    if (!this.tutorialFinger) return;
+    const finger = this.tutorialFinger;
+    this.tutorialFinger = undefined;
+    this.tweens.killTweensOf(finger);
+    finger.destroy();
+  }
+
+  /**
+   * Shot counter juice: pulse on each remaining decrement (3→2→1).
+   * Last shot turns red and stamps "LAST SHOT".
+   */
+  private pulseShotCounter(remaining: number, isLastShot = remaining === 1): void {
+    const txt = this.shotCounterText;
+    if (!txt || !txt.active) return;
+    this.tweens.killTweensOf(txt);
+    if (isLastShot || remaining === 1) {
+      txt.setText("LAST SHOT");
+      txt.setColor(css(COLORS.tntRed));
+      txt.setFontSize(15);
+      txt.setAlpha(1).setScale(0.7);
+    } else {
+      txt.setText(`${remaining}`);
+      txt.setColor(css(remaining <= 2 ? COLORS.flagGold : COLORS.parchment));
+      txt.setFontSize(16);
+      txt.setAlpha(1).setScale(0.75);
+    }
+    this.tweens.add({
+      targets: txt,
+      scale: isLastShot ? 1.35 : 1.2,
+      duration: 180,
+      ease: "Back.out",
+      yoyo: true,
+      hold: isLastShot ? 120 : 40,
+      onComplete: () => {
+        if (!txt.active) return;
+        txt.setScale(1);
+        if (isLastShot) {
+          // Keep pulsing red on last shot so urgency never cools
+          this.tweens.add({
+            targets: txt,
+            scale: 1.12,
+            alpha: 0.7,
+            duration: 420,
+            yoyo: true,
+            repeat: -1,
+            ease: "Sine.easeInOut",
+          });
+        }
+      },
+    });
+    // Dim used pips with a little kick
+    for (let i = 0; i < this.pips.length; i++) {
+      const pip = this.pips[i];
+      if (!pip) continue;
+      if (i < this.shotsUsed) {
+        this.tweens.add({
+          targets: pip,
+          scale: 0.85,
+          alpha: 0.25,
+          duration: 140,
+        });
+      } else if (remaining === 1 && i === this.shotsUsed) {
+        this.tweens.add({
+          targets: pip,
+          scale: 1.35,
+          duration: 160,
+          yoyo: true,
+          ease: "Back.out",
+        });
+        pip.setTint(COLORS.tntRed);
+      }
     }
   }
 
@@ -457,6 +614,10 @@ export class Raid extends Phaser.Scene {
     sfx.unlock();
     if (!this.armed || !this.canAim || this.ended) return;
     this.aiming = true;
+    // Ensure first-aim finger is visible the moment they touch (covers late load)
+    if (this.shotsUsed === 0 && !this.tutorialFinger && !this.tutorialFingerFaded) {
+      this.showTutorialFinger();
+    }
     this.onPointerMove(pointer);
   }
 
@@ -474,6 +635,10 @@ export class Raid extends Phaser.Scene {
     this.loadedStone.setPosition(sx, sy);
     const stretch = Math.hypot(dx, dy);
     this.stretchPower = stretch / MAX_STRETCH;
+    // First successful pull past 20% stretch: fade the tutorial finger
+    if (this.stretchPower >= 0.2) {
+      this.fadeTutorialFinger();
+    }
     if (stretch > 8) sfx.stretch(this.stretchPower);
     this.drawAim(sx, sy);
   }
@@ -482,6 +647,8 @@ export class Raid extends Phaser.Scene {
     if (!this.aiming) return;
     this.aiming = false;
     sfx.stopStretch();
+    // Destroy finger on first release of the raid's first aim
+    this.destroyTutorialFinger();
     const sx = this.loadedStone.x;
     const sy = this.loadedStone.y;
     const stretch = Math.hypot(sx - this.anchor.x, sy - this.anchor.y);
@@ -698,11 +865,22 @@ export class Raid extends Phaser.Scene {
     this.shotsUsed += 1;
     const usedPip = this.pips[this.shotsUsed - 1];
     if (usedPip) usedPip.setAlpha(0.25);
+    const remaining = PROJECTILES_PER_RAID - this.shotsUsed;
+    // Juice: pulse counter on 3→2→1; LAST SHOT when one left
+    if (remaining > 0) {
+      this.pulseShotCounter(remaining, remaining === 1);
+    } else if (this.shotCounterText?.active) {
+      this.tweens.killTweensOf(this.shotCounterText);
+      this.shotCounterText.setText("0");
+      this.shotCounterText.setColor(css(COLORS.stoneGrey));
+      this.shotCounterText.setAlpha(0.45).setScale(1);
+    }
     this.canAim = false;
     this.loadedStone.setVisible(false);
     this.hintText?.destroy();
     this.hintText = undefined;
     this.fadeTutorialHint();
+    this.destroyTutorialFinger();
     this.stretchPower = 0;
     this.shotHitIds.clear();
     this.lastComboShown = 0;
@@ -1125,24 +1303,41 @@ export class Raid extends Phaser.Scene {
     this.built.gemSprite.setVisible(false);
     this.built.gemGlow.setVisible(false);
     sfx.gemShatter();
-    this.screenFlash(COLORS.gemGlow, 0.6, 200);
-    this.cameras.main.shake(260, 0.016);
-    // Meme stamps: CLEAN SWEEP on first-shot kill
+
+    // Bigger breach celebration: white flash, zoom punch, confetti, BREACHED stamp
+    this.screenFlash(0xffffff, 0.85, 80);
+    this.cameraZoomPunch(1.12, 90, 220);
+    this.cameras.main.shake(280, 0.018);
+    this.spawnConfettiBurst(p.x, p.y);
+    this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.42);
+    showTitleStamp(this, "BREACHED!", COLORS.tntRed, {
+      size: 58,
+      holdMs: 400,
+      y: VIEW.H * 0.34,
+    });
+
+    // Meme stamps: CLEAN SWEEP on first-shot kill (stacks after BREACHED)
     if (this.shotsUsed === 1 && !this.cleanSweepStamped) {
       this.cleanSweepStamped = true;
-      showTitleStamp(this, "CLEAN SWEEP", COLORS.gemGlow, { size: 44, holdMs: 600 });
+      this.time.delayedCall(420, () => {
+        if (!this.scene.isActive()) return;
+        showTitleStamp(this, "CLEAN SWEEP", COLORS.gemGlow, { size: 44, holdMs: 500 });
+      });
     }
+
     const burst = this.add.particles(p.x, p.y, "tex-spark", {
-      speed: { min: 60, max: 200 },
-      lifespan: 600,
-      quantity: 24,
-      scale: { start: 1.2, end: 0 },
-      tint: [COLORS.gemGlow, COLORS.gemAmethyst, COLORS.flagGold],
+      speed: { min: 90, max: 280 },
+      lifespan: 750,
+      quantity: 40,
+      scale: { start: 1.6, end: 0 },
+      tint: [COLORS.gemGlow, COLORS.gemAmethyst, COLORS.flagGold, 0xffffff],
       emitting: false,
     });
     burst.setDepth(40);
-    burst.explode(24);
-    this.time.delayedCall(800, () => this.endRaid(true));
+    burst.explode(40);
+
+    // Hold 400ms celebration beat, then end sequence
+    this.time.delayedCall(400, () => this.endRaid(true));
   }
 
   private emitDebris(x: number, y: number, tint: number): void {
@@ -1333,6 +1528,17 @@ export class Raid extends Phaser.Scene {
       flipperHits: this.flipperHits,
       lastShotGemHit: this.lastShotGemHit,
     };
+
+    // Persist for Home power-fantasy chip (LAST RAID + rating delta)
+    store.setLastRaid({
+      breached,
+      defender: this.keep.owner,
+      defenderIsAi: this.keep.isAi,
+      ratingDelta,
+      loot,
+      shotsUsed: this.shotsUsed,
+      ts: Date.now(),
+    });
 
     // Full-screen HIGHLIGHT CARD for 2.5s, then existing CTAs
     this.showHighlightCard(highlight, loot, () => {

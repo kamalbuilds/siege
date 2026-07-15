@@ -351,6 +351,44 @@ export function buildTextures(scene: Phaser.Scene): void {
     g.fillRect(10, 16, 2, 5); // grip
   });
 
+  // shield icon for BUILD / FORTIFY verb (Home)
+  bake(scene, "tex-shield", 24, 26, (g) => {
+    g.fillStyle(mix(COLORS.woodFrame, COLORS.ink, 0.15), 1);
+    g.fillRoundedRect(3, 2, 18, 20, 4);
+    g.fillStyle(mix(COLORS.flagGold, 0xffffff, 0.15), 1);
+    g.fillTriangle(12, 22, 4, 14, 20, 14);
+    g.fillStyle(COLORS.flagGold, 1);
+    g.fillRoundedRect(4, 3, 16, 14, 3);
+    g.fillStyle(mix(COLORS.parchment, COLORS.flagGold, 0.35), 0.55);
+    g.fillRoundedRect(6, 5, 12, 6, 2);
+    g.lineStyle(1.5, COLORS.ink, 0.85);
+    g.strokeRoundedRect(4, 3, 16, 14, 3);
+    g.lineBetween(12, 3, 12, 17);
+    g.lineBetween(4, 10, 20, 10);
+  });
+
+  // Tutorial finger / hand cue for first slingshot pull (pointing down-back)
+  bake(scene, "tex-finger", 48, 56, (g) => {
+    // Palm
+    g.fillStyle(mix(COLORS.parchment, COLORS.flagGold, 0.2), 1);
+    g.fillRoundedRect(10, 22, 24, 26, 8);
+    // Index finger extended upward then curling back (drag cue)
+    g.fillStyle(mix(COLORS.parchment, 0xffffff, 0.15), 1);
+    g.fillRoundedRect(18, 4, 12, 28, 6);
+    // Knuckle highlight
+    g.fillStyle(0xffffff, 0.35);
+    g.fillCircle(24, 14, 3);
+    // Outline
+    g.lineStyle(2, COLORS.ink, 0.9);
+    g.strokeRoundedRect(10, 22, 24, 26, 8);
+    g.strokeRoundedRect(18, 4, 12, 28, 6);
+    // Small chevron arrows below finger (pull direction)
+    g.fillStyle(COLORS.flagGold, 1);
+    g.fillTriangle(24, 52, 16, 44, 32, 44);
+    g.fillStyle(mix(COLORS.flagGold, COLORS.ink, 0.25), 0.85);
+    g.fillTriangle(24, 48, 18, 42, 30, 42);
+  });
+
   // Prefer rich tabletop photo crops when the sheet preloaded successfully
   applyRichPieceArt(scene);
 }
