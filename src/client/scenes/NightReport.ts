@@ -11,6 +11,7 @@ import { paintBackground, button, toast, COLORS, css, FONT_DISPLAY, FONT_BODY } 
 import { VIEW, PLAY } from "../lib/geom";
 import { store } from "../lib/store";
 import { api } from "../lib/net";
+import { buildGotRaidedCopy, copyToClipboard } from "../lib/viral";
 
 type Clip = { replay: Replay; entry: InboxEntry };
 
@@ -115,6 +116,8 @@ export class NightReport extends Phaser.Scene {
         // renders from replay.layout, so no current-keep fetch is needed.
         if (rep) this.clips.push({ replay: rep, entry: e });
       }
+      // Cache revenge targets for Home Most Wanted strip (local store only)
+      store.mergeRevengeFromInbox(report.entries);
     } catch (err) {
       console.error("[NightReport] load failed:", err);
       toast("Could not load your night report.");
@@ -472,11 +475,12 @@ export class NightReport extends Phaser.Scene {
   }
 
   private onClipEnded(): void {
-    // Brief BREACHED/HELD stamp, then advance
+    // Brief BREACHED/HELD stamp + share CTA, then advance
     if (!this.player) return;
+    const clip = this.clips[this.index];
     const breached = this.player.breached;
     const stamp = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.48, breached ? "BREACHED" : "HELD", {
+      .text(VIEW.W / 2, VIEW.H * 0.4, breached ? "BREACHED" : "HELD", {
         fontFamily: FONT_DISPLAY,
         fontSize: "40px",
         color: css(breached ? COLORS.tntRed : COLORS.flagGold),
@@ -493,7 +497,7 @@ export class NightReport extends Phaser.Scene {
     wash.fillStyle(breached ? COLORS.tntRed : COLORS.boardFelt, 0.28);
     wash.fillRect(0, 0, VIEW.W, VIEW.H);
 
-    this.tweens.add({ targets: wash, alpha: 1, duration: 180, yoyo: true, hold: 320 });
+    this.tweens.add({ targets: wash, alpha: 1, duration: 180, yoyo: true, hold: 900 });
     this.tweens.add({
       targets: stamp,
       alpha: 1,
@@ -502,9 +506,37 @@ export class NightReport extends Phaser.Scene {
       ease: "Back.out",
     });
 
-    this.time.delayedCall(700, () => {
+    // Viral: COPY "I GOT RAIDED" naming attacker + breach/held
+    const shareText = clip
+      ? buildGotRaidedCopy({
+          attacker: clip.entry.attacker,
+          attackerIsAi: clip.entry.attackerIsAi,
+          breached: clip.entry.breached,
+          loot: clip.entry.loot,
+        })
+      : "I GOT RAIDED in SIEGE. Play SIEGE.";
+
+    const shareBtn = button(
+      this,
+      VIEW.W / 2,
+      VIEW.H * 0.56,
+      'COPY "I GOT RAIDED"',
+      () => {
+        void copyToClipboard(shareText, "Copied. Paste your raid story in a comment.");
+      },
+      {
+        w: 260,
+        h: 42,
+        fill: COLORS.parchment,
+        size: 13,
+      }
+    );
+    shareBtn.setDepth(53);
+
+    this.time.delayedCall(1600, () => {
       stamp.destroy();
       wash.destroy();
+      shareBtn.destroy(true);
       this.player?.destroy();
       this.player = undefined;
       this.clipCounter?.destroy();
@@ -628,15 +660,25 @@ export class NightReport extends Phaser.Scene {
   }
 
   private async goRaid(): Promise<void> {
-    // CONTRACT-GAP: §6.5 revenge targets the specific attacker, but no route
-    // maps an attacker username → keep id. Falling back to in-band matchmake.
+    // Prefer first Most Wanted with a keep id (revenge exception), else band matchmake.
+    const wanted = store.mostWanted(1)[0];
     try {
-      const target = await api.matchmake();
+      const target =
+        wanted?.keepId != null
+          ? await api.matchmake({ revengeTargetKeepId: wanted.keepId })
+          : await api.matchmake();
       store.raidTarget = target.keep;
-      this.scene.start("Raid", { keep: target.keep });
+      this.scene.start("Raid", { keep: target.keep, isRevenge: Boolean(wanted?.keepId) });
     } catch (err) {
       console.error("[NightReport] matchmake failed:", err);
-      toast("No targets available right now.");
+      try {
+        const fallback = await api.matchmake();
+        store.raidTarget = fallback.keep;
+        this.scene.start("Raid", { keep: fallback.keep });
+      } catch (err2) {
+        console.error("[NightReport] fallback matchmake failed:", err2);
+        toast("No targets available right now.");
+      }
     }
   }
 }

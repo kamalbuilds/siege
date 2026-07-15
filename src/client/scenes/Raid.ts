@@ -29,10 +29,17 @@ import { PROJECTILE_RADIUS } from "../lib/pieces";
 import { buildKeepBodies, updatePortcullis, syncKeepSprites, type BuiltKeep, type PieceEntity } from "../lib/keep";
 import { Recorder, type BodySnapshot } from "../lib/recorder";
 import { toScreen, toLocal, PLAY, VIEW, HUD_Y } from "../lib/geom";
-import { paintBackground, title, label, button, HpBar, attackerBadge, COLORS, css, FONT_DISPLAY, FONT_BODY } from "../lib/ui";
+import { paintBackground, title, label, button, HpBar, attackerBadge, COLORS, css, FONT_DISPLAY, FONT_BODY, toast } from "../lib/ui";
 import { store } from "../lib/store";
 import { api } from "../lib/net";
 import { sfx } from "../lib/sfx";
+import {
+  buildBragCopy,
+  copyToClipboard,
+  generateRaidOneLiner,
+  showTitleStamp,
+  type RaidHighlightInput,
+} from "../lib/viral";
 
 const IMPULSE_SCALE = 0.38; // relSpeed → spec "impulse" (§3.4)
 const WALL_CHIP_SPEED = 6; // relSpeed above which a wall/bastion takes a chip
@@ -93,6 +100,13 @@ export class Raid extends Phaser.Scene {
   private tutorialHint: Phaser.GameObjects.Text | undefined;
   private firstGemHitCelebrated = false;
   private lootHudTarget = { x: VIEW.W / 2, y: HUD_Y + 20 };
+  /** Viral recap stats for highlight card / meme stamps. */
+  private tntExplosions = 0;
+  private flipperHits = 0;
+  private lastShotGemHit = false;
+  private cleanSweepStamped = false;
+  private clutchStamped = false;
+  private humiliatedStamped = false;
 
   private readonly anchor = toScreen((LAUNCH_BAND.x0 + LAUNCH_BAND.x1) / 2, LAUNCH_BAND.y1 - 20);
 
@@ -121,6 +135,12 @@ export class Raid extends Phaser.Scene {
     this.gemHitThisShot = false;
     this.stretchPower = 0;
     this.crossedThresholds.clear();
+    this.tntExplosions = 0;
+    this.flipperHits = 0;
+    this.lastShotGemHit = false;
+    this.cleanSweepStamped = false;
+    this.clutchStamped = false;
+    this.humiliatedStamped = false;
   }
 
   create(): void {
@@ -631,6 +651,7 @@ export class Raid extends Phaser.Scene {
           this.matter.body.setAngularVelocity(ent.body, -0.36);
           sfx.wallHit("generic", 0.7);
           this.cameras.main.shake(90, 0.004);
+          this.flipperHits += 1;
         }
         break;
       }
@@ -684,6 +705,7 @@ export class Raid extends Phaser.Scene {
 
   private explode(keg: PieceEntity): void {
     keg.exploded = true;
+    this.tntExplosions += 1;
     const ex = keg.body.position.x;
     const ey = keg.body.position.y;
 
@@ -739,6 +761,13 @@ export class Raid extends Phaser.Scene {
     this.prevGemHp = this.gemHp;
     this.gemHp = Math.max(0, this.gemHp - dmg);
     this.gemHitThisShot = true;
+    if (this.shotsUsed >= PROJECTILES_PER_RAID) {
+      this.lastShotGemHit = true;
+      if (!this.clutchStamped) {
+        this.clutchStamped = true;
+        showTitleStamp(this, "CLUTCH", COLORS.flagGold, { size: 56, holdMs: 520 });
+      }
+    }
     this.hpBar.update(this.gemHp, GEM_MAX_HP);
 
     const gx = this.built.gemBody.position.x;
@@ -786,6 +815,11 @@ export class Raid extends Phaser.Scene {
     sfx.gemShatter();
     this.screenFlash(COLORS.gemGlow, 0.6, 200);
     this.cameras.main.shake(260, 0.016);
+    // Meme stamps: CLEAN SWEEP on first-shot kill
+    if (this.shotsUsed === 1 && !this.cleanSweepStamped) {
+      this.cleanSweepStamped = true;
+      showTitleStamp(this, "CLEAN SWEEP", COLORS.gemGlow, { size: 44, holdMs: 600 });
+    }
     const burst = this.add.particles(p.x, p.y, "tex-spark", {
       speed: { min: 60, max: 200 },
       lifespan: 600,
@@ -947,6 +981,12 @@ export class Raid extends Phaser.Scene {
     store.raidToken = null;
     store.firstRaidDone = true;
 
+    // HUMILIATED: 3 shots, zero gem damage
+    if (!breached && this.gemHp >= GEM_MAX_HP && this.shotsUsed >= PROJECTILES_PER_RAID && !this.humiliatedStamped) {
+      this.humiliatedStamped = true;
+      showTitleStamp(this, "HUMILIATED", COLORS.tntRed, { size: 48, holdMs: 700 });
+    }
+
     const replay: Replay = {
       v: 1,
       keepId: this.keep.id,
@@ -961,7 +1001,155 @@ export class Raid extends Phaser.Scene {
     };
     store.pendingReplay = { replay, keep: this.keep };
 
-    this.showOutcome(breached, loot, ratingDelta);
+    const highlight: RaidHighlightInput = {
+      breached,
+      shotsUsed: this.shotsUsed,
+      gemHpEnd: Math.max(0, Math.round(this.gemHp)),
+      gemMaxHp: GEM_MAX_HP,
+      attacker: store.profile.username,
+      defender: this.keep.owner,
+      defenderIsAi: this.keep.isAi,
+      ratingDelta,
+      tntExplosions: this.tntExplosions,
+      flipperHits: this.flipperHits,
+      lastShotGemHit: this.lastShotGemHit,
+    };
+
+    // Full-screen HIGHLIGHT CARD for 2.5s, then existing CTAs
+    this.showHighlightCard(highlight, loot, () => {
+      this.showOutcome(breached, loot, ratingDelta, highlight);
+    });
+  }
+
+  /**
+   * Viral highlight recap: verdict, names, one-liner, confetti on breach,
+   * COPY BRAG. Holds ~2.5s then hands off to loot/CTA outcome.
+   */
+  private showHighlightCard(input: RaidHighlightInput, loot: number, then: () => void): void {
+    const layer = this.add.container(0, 0).setDepth(60).setAlpha(0);
+    const dim = this.add.graphics();
+    dim.fillStyle(COLORS.ink, 0.82);
+    dim.fillRect(0, 0, VIEW.W, VIEW.H);
+    layer.add(dim);
+
+    // Card plate
+    const cardW = 320;
+    const cardH = 340;
+    const cx = VIEW.W / 2;
+    const cy = VIEW.H * 0.46;
+    const plate = this.add.graphics();
+    plate.fillStyle(COLORS.woodFrameLo, 1);
+    plate.fillRoundedRect(cx - cardW / 2 + 4, cy - cardH / 2 + 6, cardW, cardH, 16);
+    plate.fillStyle(COLORS.parchment, 1);
+    plate.fillRoundedRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 16);
+    plate.lineStyle(3, input.breached ? COLORS.gemGlow : COLORS.flagGold, 0.95);
+    plate.strokeRoundedRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 16);
+    layer.add(plate);
+
+    const tag = this.add
+      .text(cx, cy - cardH / 2 + 28, "HIGHLIGHT", {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "12px",
+        color: css(COLORS.woodFrame),
+        letterSpacing: 4,
+      })
+      .setOrigin(0.5);
+    layer.add(tag);
+
+    const verdictLabel = input.breached ? "BREACHED" : "HELD THE LINE";
+    const verdict = this.add
+      .text(cx, cy - 88, verdictLabel, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: input.breached ? "36px" : "28px",
+        color: css(input.breached ? COLORS.tntRed : COLORS.boardFelt),
+        fontStyle: "bold",
+        letterSpacing: 2,
+      })
+      .setOrigin(0.5)
+      .setScale(0.55);
+    layer.add(verdict);
+
+    const atk = input.attacker.startsWith("u/") ? input.attacker : `u/${input.attacker}`;
+    const def = input.defenderIsAi ? input.defender : input.defender.startsWith("u/") ? input.defender : `u/${input.defender}`;
+    const vs = this.add
+      .text(cx, cy - 36, `${atk}  vs  ${def}`, {
+        fontFamily: FONT_BODY,
+        fontSize: "15px",
+        color: css(COLORS.ink),
+        align: "center",
+      })
+      .setOrigin(0.5);
+    layer.add(vs);
+
+    const oneLiner = generateRaidOneLiner(input);
+    const line = this.add
+      .text(cx, cy + 18, oneLiner, {
+        fontFamily: FONT_BODY,
+        fontSize: "16px",
+        color: css(COLORS.ink),
+        align: "center",
+        wordWrap: { width: cardW - 40 },
+      })
+      .setOrigin(0.5);
+    layer.add(line);
+
+    const sign = input.ratingDelta >= 0 ? "+" : "";
+    const meta = this.add
+      .text(cx, cy + 72, `+${loot} Stone  ·  rating ${sign}${input.ratingDelta}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "14px",
+        color: css(COLORS.woodFrame),
+      })
+      .setOrigin(0.5);
+    layer.add(meta);
+
+    const bragText = buildBragCopy(input);
+    const copyBtn = button(
+      this,
+      cx,
+      cy + cardH / 2 - 44,
+      "COPY BRAG",
+      () => {
+        void copyToClipboard(bragText, "Brag copied. Drop it in a comment.");
+      },
+      {
+        w: 200,
+        h: 44,
+        fill: COLORS.flagGold,
+        size: 16,
+      }
+    );
+    layer.add(copyBtn);
+
+    this.tweens.add({ targets: layer, alpha: 1, duration: 280, ease: "Sine.easeOut" });
+    this.tweens.add({
+      targets: verdict,
+      scale: 1.08,
+      duration: 360,
+      ease: "Back.out",
+      onComplete: () => {
+        this.tweens.add({ targets: verdict, scale: 1, duration: 140 });
+      },
+    });
+
+    if (input.breached) {
+      this.spawnConfettiBurst(cx, cy - 100);
+      this.time.delayedCall(400, () => this.spawnConfettiBurst(cx - 40, cy - 40));
+      this.time.delayedCall(650, () => this.spawnConfettiBurst(cx + 50, cy - 60));
+    }
+
+    // Hold highlight 2.5s then fade to outcome CTAs (COPY BRAG still works until destroy)
+    this.time.delayedCall(2500, () => {
+      this.tweens.add({
+        targets: layer,
+        alpha: 0,
+        duration: 220,
+        onComplete: () => {
+          layer.destroy(true);
+          then();
+        },
+      });
+    });
   }
 
   private flyLootCoins(count: number, fromX: number, fromY: number): void {
@@ -1002,27 +1190,18 @@ export class Raid extends Phaser.Scene {
     }
   }
 
-  private showOutcome(breached: boolean, loot: number, ratingDelta: number): void {
+  private showOutcome(
+    breached: boolean,
+    loot: number,
+    ratingDelta: number,
+    highlight?: RaidHighlightInput
+  ): void {
     const overlay = this.add.graphics().setDepth(40);
-    overlay.fillStyle(COLORS.ink, 0);
-    this.tweens.add({
-      targets: overlay,
-      alpha: 1,
-      duration: 280,
-      onStart: () => {
-        overlay.fillStyle(COLORS.ink, 0.72);
-        overlay.fillRect(0, 0, VIEW.W, VIEW.H);
-      },
-    });
-    // redraw solid for reliability
     overlay.fillStyle(COLORS.ink, 0.72);
     overlay.fillRect(0, 0, VIEW.W, VIEW.H);
 
-    if (this.firstSession) {
-      this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.36);
-      if (!this.firstGemHitCelebrated || !breached) {
-        this.showPopBanner(breached ? "KEEP BREACHED!" : "HOLD THE LINE!", breached ? COLORS.gemGlow : COLORS.flagGold);
-      }
+    if (this.firstSession && breached) {
+      this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.32);
     }
 
     const headline = this.firstSession
@@ -1033,9 +1212,9 @@ export class Raid extends Phaser.Scene {
         ? "BREACHED!"
         : "HELD";
     const verdict = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.28, headline, {
+      .text(VIEW.W / 2, VIEW.H * 0.24, headline, {
         fontFamily: FONT_DISPLAY,
-        fontSize: this.firstSession ? "40px" : "48px",
+        fontSize: this.firstSession ? "36px" : "42px",
         color: css(breached ? COLORS.gemGlow : COLORS.parchmentLo),
         fontStyle: "bold",
         stroke: css(COLORS.ink),
@@ -1049,16 +1228,16 @@ export class Raid extends Phaser.Scene {
       targets: verdict,
       scale: 1.12,
       alpha: 1,
-      duration: 400,
+      duration: 360,
       ease: "Back.out",
     });
-    this.tweens.add({ targets: verdict, scale: 1, duration: 160, delay: 400 });
+    this.tweens.add({ targets: verdict, scale: 1, duration: 140, delay: 360 });
 
     // loot coins fly into HUD
-    this.flyLootCoins(loot > 0 ? loot : 6, VIEW.W / 2, VIEW.H * 0.42);
+    this.flyLootCoins(loot > 0 ? loot : 6, VIEW.W / 2, VIEW.H * 0.36);
 
     const lootTxt = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.4, `+${loot} Stone`, {
+      .text(VIEW.W / 2, VIEW.H * 0.36, `+${loot} Stone`, {
         fontFamily: FONT_BODY,
         fontSize: "22px",
         color: css(COLORS.flagGold),
@@ -1067,14 +1246,14 @@ export class Raid extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(41)
       .setAlpha(0);
-    this.tweens.add({ targets: lootTxt, alpha: 1, y: VIEW.H * 0.39, duration: 300, delay: 200 });
+    this.tweens.add({ targets: lootTxt, alpha: 1, y: VIEW.H * 0.35, duration: 280, delay: 120 });
 
     // rating +Δ with spring pop
     const sign = ratingDelta >= 0 ? "+" : "";
     const ratingTxt = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.46, `rating ${sign}${ratingDelta}`, {
+      .text(VIEW.W / 2, VIEW.H * 0.42, `rating ${sign}${ratingDelta}`, {
         fontFamily: FONT_DISPLAY,
-        fontSize: "28px",
+        fontSize: "26px",
         color: css(ratingDelta >= 0 ? COLORS.flagGold : COLORS.tntRed),
         fontStyle: "bold",
         stroke: css(COLORS.ink),
@@ -1088,8 +1267,8 @@ export class Raid extends Phaser.Scene {
       targets: ratingTxt,
       scale: 1.25,
       alpha: 1,
-      duration: 420,
-      delay: 450,
+      duration: 380,
+      delay: 280,
       ease: "Back.out",
       onStart: () => {
         if (ratingDelta >= 0) sfx.ratingUp();
@@ -1099,13 +1278,28 @@ export class Raid extends Phaser.Scene {
     this.tweens.add({
       targets: ratingTxt,
       scale: 1,
-      duration: 180,
-      delay: 880,
+      duration: 160,
+      delay: 680,
       ease: "Sine.easeOut",
     });
 
-    // CTAs after fanfare settles
-    this.time.delayedCall(700, () => {
+    // Keep COPY BRAG available after highlight fades
+    if (highlight) {
+      const brag = buildBragCopy(highlight);
+      button(
+        this,
+        VIEW.W / 2,
+        VIEW.H * 0.5,
+        "COPY BRAG",
+        () => {
+          void copyToClipboard(brag, "Brag copied. Drop it in a comment.");
+        },
+        { w: 200, h: 40, fill: COLORS.flagGold, size: 15 }
+      ).setDepth(41);
+    }
+
+    // CTAs after brief fanfare
+    this.time.delayedCall(320, () => {
       if (this.firstSession) {
         button(
           this,
@@ -1121,7 +1315,7 @@ export class Raid extends Phaser.Scene {
         button(
           this,
           VIEW.W / 2,
-          VIEW.H * 0.74,
+          VIEW.H * 0.76,
           "RAID AGAIN",
           async () => {
             try {
@@ -1130,6 +1324,7 @@ export class Raid extends Phaser.Scene {
               this.scene.start("Raid", { keep: target.keep, firstSession: true });
             } catch (err) {
               console.error("[Raid] rematch failed:", err);
+              toast("No targets available. Heading home.");
               this.scene.start("Home");
             }
           },
@@ -1143,6 +1338,7 @@ export class Raid extends Phaser.Scene {
             this.scene.start("Raid", { keep: target.keep });
           } catch (err) {
             console.error("[Raid] rematch failed:", err);
+            toast("No targets available. Heading home.");
             this.scene.start("Home");
           }
         }, { w: 240, h: 50 }).setDepth(41);

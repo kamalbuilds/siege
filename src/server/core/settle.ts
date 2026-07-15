@@ -12,6 +12,7 @@ import {
   addHistory,
   addToInbox,
   getRating,
+  getUserKeepId,
   incrStone,
   recordBreach,
   saveKeep,
@@ -58,6 +59,8 @@ export async function settleRaid(replay: Replay, targetKeep: Keep): Promise<Sett
   await saveReplay(replayId, finalReplay);
 
   const ts = Date.now();
+  // Best-effort revenge target: AI seed keeps and human keeps both map owner → keep id.
+  const attackerKeepId = await getUserKeepId(replay.attacker);
   const entry: InboxEntry = {
     replayId,
     attacker: replay.attacker,
@@ -66,6 +69,7 @@ export async function settleRaid(replay: Replay, targetKeep: Keep): Promise<Sett
     loot,
     ts,
     read: false,
+    ...(attackerKeepId ? { attackerKeepId } : {}),
   };
   await addToInbox(targetKeep.owner, entry);
   await addHistory(targetKeep.owner, replayId, ts);

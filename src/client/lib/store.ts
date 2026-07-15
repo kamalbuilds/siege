@@ -8,7 +8,19 @@ import { RATING_START, DAILY_SHOTS } from "../../shared/constants";
 
 export type PendingReplay = { replay: Replay; keep: Keep };
 
+/** Revenge chip on Home "Most Wanted" strip (from night report / local cache). */
+export type RevengeTarget = {
+  username: string;
+  isAi: boolean;
+  /** present when inbox/settlement provided attacker keep id */
+  keepId?: string;
+  breached: boolean;
+  ts: number;
+};
+
 const RATING_SNAPSHOT_KEY = "siege:lastSessionRating";
+const REVENGE_TARGETS_KEY = "siege:revengeTargets";
+const NIGHT_BANNER_KEY = "siege:showNightRatingBanner";
 
 function readLastSessionRating(): number | null {
   try {
@@ -26,6 +38,42 @@ function writeLastSessionRating(rating: number): void {
     localStorage.setItem(RATING_SNAPSHOT_KEY, String(rating));
   } catch {
     /* private mode / blocked storage — trend arrow just stays flat */
+  }
+}
+
+function readRevengeTargets(): RevengeTarget[] {
+  try {
+    const raw = localStorage.getItem(REVENGE_TARGETS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as RevengeTarget[];
+    return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRevengeTargets(targets: RevengeTarget[]): void {
+  try {
+    localStorage.setItem(REVENGE_TARGETS_KEY, JSON.stringify(targets.slice(0, 8)));
+  } catch {
+    /* ignore */
+  }
+}
+
+function readNightBannerFlag(): boolean {
+  try {
+    return localStorage.getItem(NIGHT_BANNER_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeNightBannerFlag(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(NIGHT_BANNER_KEY, "1");
+    else localStorage.removeItem(NIGHT_BANNER_KEY);
+  } catch {
+    /* ignore */
   }
 }
 
@@ -50,6 +98,10 @@ class Store {
   pendingReplay: PendingReplay | null = null;
   /** true after the very first raid completes (soft-gate to editor, spec §1.1) */
   firstRaidDone = false;
+  /** Up to a few revenge chips for Home Most Wanted strip. */
+  revengeTargets: RevengeTarget[] = readRevengeTargets();
+  /** One-shot overnight rating delta banner on Home. */
+  showNightRatingBanner = readNightBannerFlag();
 
   setProfile(p: PlayerProfile): void {
     this.profile = p;
@@ -67,6 +119,67 @@ class Store {
   ratingTrend(): number {
     if (this.lastSessionRating == null) return 0;
     return this.profile.rating - this.lastSessionRating;
+  }
+
+  /** Call from Boot when overnight raids are waiting. */
+  armNightRatingBanner(): void {
+    this.showNightRatingBanner = true;
+    writeNightBannerFlag(true);
+  }
+
+  /** Home consumes the banner once after paint. */
+  consumeNightRatingBanner(): boolean {
+    if (!this.showNightRatingBanner) return false;
+    this.showNightRatingBanner = false;
+    writeNightBannerFlag(false);
+    return true;
+  }
+
+  /**
+   * Merge night-report attackers into the Most Wanted strip.
+   * Prefer breached entries; keep newest first; max 3 unique usernames.
+   */
+  mergeRevengeFromInbox(
+    entries: Array<{
+      attacker: string;
+      attackerIsAi: boolean;
+      breached: boolean;
+      ts: number;
+      attackerKeepId?: string;
+    }>
+  ): void {
+    const byName = new Map<string, RevengeTarget>();
+    for (const t of this.revengeTargets) byName.set(t.username, t);
+    for (const e of entries) {
+      if (!e.attacker) continue;
+      const prev = byName.get(e.attacker);
+      const keepId = e.attackerKeepId ?? prev?.keepId;
+      const next: RevengeTarget = {
+        username: e.attacker,
+        isAi: e.attackerIsAi,
+        breached: e.breached || Boolean(prev?.breached),
+        ts: Math.max(e.ts, prev?.ts ?? 0),
+        ...(keepId ? { keepId } : {}),
+      };
+      byName.set(e.attacker, next);
+    }
+    const merged = [...byName.values()].sort((a, b) => {
+      if (a.breached !== b.breached) return a.breached ? -1 : 1;
+      return b.ts - a.ts;
+    });
+    this.revengeTargets = merged.slice(0, 6);
+    writeRevengeTargets(this.revengeTargets);
+  }
+
+  /** Most Wanted chips: up to 3, breached first. */
+  mostWanted(limit = 3): RevengeTarget[] {
+    return this.revengeTargets
+      .slice()
+      .sort((a, b) => {
+        if (a.breached !== b.breached) return a.breached ? -1 : 1;
+        return b.ts - a.ts;
+      })
+      .slice(0, limit);
   }
 }
 

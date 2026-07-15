@@ -96,8 +96,19 @@ export const api = {
   getKeep(id: string): Promise<TargetKeepResponse> {
     return jsonFetch<TargetKeepResponse>(`/api/keep/${encodeURIComponent(id)}`);
   },
-  matchmake(): Promise<TargetKeepResponse> {
-    return jsonFetch<TargetKeepResponse>("/api/matchmake", { method: "POST" });
+  /**
+   * Matchmake a raid target. Optional revengeTargetKeepId uses the server
+   * revenge exception (spec §6.5). Degrades to band matchmake when omitted.
+   */
+  matchmake(opts?: { revengeTargetKeepId?: string }): Promise<TargetKeepResponse & { revenge?: boolean }> {
+    const body =
+      opts?.revengeTargetKeepId != null && opts.revengeTargetKeepId !== ""
+        ? { revengeTargetKeepId: opts.revengeTargetKeepId }
+        : {};
+    return jsonFetch<TargetKeepResponse & { revenge?: boolean }>("/api/matchmake", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
   },
   // CONTRACT-GAP: revenge target passed via optional { targetKeepId } (spec
   // §6.5 revenge exception); server ignores it for normal matchmaking.

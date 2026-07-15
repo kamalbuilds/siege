@@ -35,6 +35,7 @@ export class Boot extends Phaser.Scene {
       store.nightReportPending = init.nightReportPending;
 
       if (init.nightReportPending && init.profile.unreadRaids > 0) {
+        store.armNightRatingBanner();
         route = { nextKey: "NightReport" };
       } else if (!init.profile.hasKeep) {
         // Cold open: auto-matchmake a seed/real keep and arm the slingshot.

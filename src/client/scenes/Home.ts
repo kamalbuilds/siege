@@ -2,13 +2,15 @@
  * HomeScene (spec §2.2): the addiction surface. CTA hierarchy, rating trend,
  * big shots-left number, and a soft keep diorama / gem pulse ambient.
  * Not a "main menu" — reached after the first raid or from report / leaderboard.
+ * Viral layer: Most Wanted revenge chips + overnight rating delta banner.
  */
 import * as Phaser from "phaser";
 import { paintBackground, title, label, button, toast, COLORS, css, FONT_BODY, FONT_DISPLAY } from "../lib/ui";
 import { VIEW, PLAY, HUD_Y } from "../lib/geom";
 import { buildKeepSprites } from "../lib/keep";
-import { store } from "../lib/store";
+import { store, type RevengeTarget } from "../lib/store";
 import { api } from "../lib/net";
+import { formatUser } from "../lib/viral";
 
 export class Home extends Phaser.Scene {
   constructor() {
@@ -19,10 +21,150 @@ export class Home extends Phaser.Scene {
     paintBackground(this);
     title(this, "SIEGE");
     this.drawHeroStats();
+    this.drawNightRatingBanner();
+    this.drawMostWanted();
     this.drawButtons();
     this.loadPreview();
     // Snapshot after paint so next session can trend against this one
     store.snapshotRating();
+  }
+
+  /** One-shot overnight rating delta banner (after a night of raids). */
+  private drawNightRatingBanner(): void {
+    const armed = store.consumeNightRatingBanner() || store.profile.unreadRaids > 0;
+    if (!armed) return;
+    const trend = store.ratingTrend();
+    if (trend === 0) return;
+
+    const sign = trend > 0 ? "+" : "";
+    const color = trend > 0 ? COLORS.boardFeltHi : COLORS.tntRed;
+    // Sit below overnight badge when present, else just under stats band
+    const y = store.profile.unreadRaids > 0 ? PLAY.y + 142 : PLAY.y + 100;
+    const g = this.add.graphics().setDepth(12);
+    g.fillStyle(COLORS.ink, 0.88);
+    g.fillRoundedRect(VIEW.W / 2 - 140, y - 18, 280, 36, 10);
+    g.lineStyle(2, color, 0.9);
+    g.strokeRoundedRect(VIEW.W / 2 - 140, y - 18, 280, 36, 10);
+
+    const txt = this.add
+      .text(VIEW.W / 2, y, `OVERNIGHT RATING ${sign}${trend}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "14px",
+        color: css(color),
+        fontStyle: "bold",
+        letterSpacing: 1,
+      })
+      .setOrigin(0.5)
+      .setDepth(13)
+      .setAlpha(0)
+      .setScale(0.85);
+
+    this.tweens.add({ targets: txt, alpha: 1, scale: 1, duration: 320, ease: "Back.out" });
+    this.tweens.add({
+      targets: [g, txt],
+      alpha: 0,
+      delay: 3200,
+      duration: 400,
+      onComplete: () => {
+        g.destroy();
+        txt.destroy();
+      },
+    });
+  }
+
+  /**
+   * Horizontal Most Wanted chips from night-report revenge cache.
+   * Tap → revenge matchmake when keepId known, else band matchmake.
+   */
+  private drawMostWanted(): void {
+    const wanted = store.mostWanted(3);
+    if (wanted.length === 0) return;
+
+    const stripY = PLAY.y + (store.profile.unreadRaids > 0 ? 148 : 118);
+    this.add
+      .text(PLAY.x + 16, stripY - 14, "MOST WANTED", {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "11px",
+        color: css(COLORS.flagGold),
+        letterSpacing: 2,
+      })
+      .setDepth(8);
+
+    const chipW = Math.min(108, (PLAY.w - 24) / wanted.length - 6);
+    const totalW = wanted.length * chipW + (wanted.length - 1) * 8;
+    let x = VIEW.W / 2 - totalW / 2 + chipW / 2;
+
+    for (const t of wanted) {
+      this.drawWantedChip(x, stripY + 18, chipW, t);
+      x += chipW + 8;
+    }
+  }
+
+  private drawWantedChip(x: number, y: number, w: number, t: RevengeTarget): void {
+    const h = 52;
+    const c = this.add.container(x, y).setDepth(9);
+    const g = this.add.graphics();
+    g.fillStyle(COLORS.ink, 0.75);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, 8);
+    g.lineStyle(1.5, t.breached ? COLORS.tntRed : COLORS.flagGold, 0.9);
+    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 8);
+    c.add(g);
+
+    const name = formatUser(t.username, t.isAi);
+    const short = name.length > 12 ? `${name.slice(0, 11)}…` : name;
+    const nameTxt = this.add
+      .text(0, -10, short, {
+        fontFamily: FONT_BODY,
+        fontSize: "11px",
+        color: css(COLORS.parchment),
+        fontStyle: "bold",
+      })
+      .setOrigin(0.5);
+    c.add(nameTxt);
+
+    const tag = this.add
+      .text(0, 10, t.breached ? "THEY BREACHED YOU" : "RAID THEM", {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "8px",
+        color: css(t.breached ? COLORS.tntRed : COLORS.flagGold),
+        letterSpacing: 0.5,
+      })
+      .setOrigin(0.5);
+    c.add(tag);
+
+    c.setSize(w, h);
+    c.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
+    c.on("pointerover", () => this.tweens.add({ targets: c, scale: 1.06, duration: 80 }));
+    c.on("pointerout", () => this.tweens.add({ targets: c, scale: 1, duration: 80 }));
+    c.on("pointerup", () => {
+      void this.startRevengeRaid(t);
+    });
+  }
+
+  private async startRevengeRaid(t: RevengeTarget): Promise<void> {
+    if (store.profile.shotsLeft <= 0) {
+      toast("No shots left today. Come back tomorrow.");
+      return;
+    }
+    try {
+      const target = t.keepId
+        ? await api.matchmake({ revengeTargetKeepId: t.keepId })
+        : await api.matchmake();
+      store.raidTarget = target.keep;
+      this.scene.start("Raid", { keep: target.keep, isRevenge: Boolean(t.keepId) });
+    } catch (err) {
+      console.error("[Home] revenge matchmake failed:", err);
+      // Degrade: try plain matchmake if targeted revenge failed
+      try {
+        const fallback = await api.matchmake();
+        store.raidTarget = fallback.keep;
+        this.scene.start("Raid", { keep: fallback.keep });
+        toast(`Hunting ${formatUser(t.username, t.isAi)}… random target loaded.`);
+      } catch (err2) {
+        console.error("[Home] fallback matchmake failed:", err2);
+        toast("No raid targets available. Try again shortly.");
+      }
+    }
   }
 
   /** Big shots-left + rating with trend arrow + stone. */

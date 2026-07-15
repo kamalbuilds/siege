@@ -125,20 +125,38 @@ export class Splash extends Phaser.Scene {
 
   private hookCopy(): { line: string; cta: string } {
     const unread = store.profile?.unreadRaids ?? 0;
+    const shots = store.profile?.shotsLeft ?? 0;
+    const salt = (store.profile?.username?.length ?? 0) + unread + Math.floor(Date.now() / 60_000);
+
     if (this.next.nextKey === "NightReport" || unread > 0) {
+      const hooks = [
+        unread > 0 ? `${unread} RAIDS OVERNIGHT. Your gem is trembling.` : "Overnight siege footage ready.",
+        unread > 0 ? `${unread} raiders knocked. Watch who breached you.` : "While you were gone…",
+        unread > 0 ? `Night Report: ${unread} siege${unread === 1 ? "" : "s"}. Revenge is waiting.` : "Your walls have stories.",
+      ];
       return {
-        line: unread > 0 ? `${unread} RAIDS OVERNIGHT. Your keep has stories.` : "Overnight siege footage ready.",
+        line: hooks[salt % hooks.length]!,
         cta: "TAP TO WATCH",
       };
     }
     if (this.next.nextKey === "Raid") {
+      const hooks = [
+        "A seed keep waits undefended. One thumb. Three shots.",
+        "Their gem is glowing. Three stones. Make it count.",
+        "Cold open: slingshot armed. Crack a keep.",
+      ];
       return {
-        line: "A seed keep waits undefended. One thumb. Three shots.",
+        line: hooks[salt % hooks.length]!,
         cta: "TAP TO RAID",
       };
     }
+    const held = [
+      `Your keep held. ${shots} raid${shots === 1 ? "" : "s"} left. Go hunting.`,
+      "Build traps. Raid keeps. Come back for the Night Report.",
+      "Walls quiet. Someone's gem is waiting.",
+    ];
     return {
-      line: "Build traps. Raid keeps. Come back for the Night Report.",
+      line: held[salt % held.length]!,
       cta: "TAP TO CONTINUE",
     };
   }

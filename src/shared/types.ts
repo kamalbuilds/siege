@@ -112,6 +112,11 @@ export interface InboxEntry {
   loot: number;
   ts: number;
   read: boolean;
+  /**
+   * Optional keep id of the attacker for revenge matchmake.
+   * Older inbox rows and degraded clients may omit this.
+   */
+  attackerKeepId?: string;
 }
 
 // ---------- Player ----------
