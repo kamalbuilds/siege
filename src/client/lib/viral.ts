@@ -119,6 +119,27 @@ export async function copyToClipboard(text: string, okToast = "Copied! Paste it 
 }
 
 /**
+ * Prefer feed comment post; clipboard is fallback only (critic #1).
+ * `shareFn` should call POST /api/share.
+ */
+export async function shareToFeedOrClipboard(
+  text: string,
+  shareFn: (text: string) => Promise<{ ok: true; commentId: string }>
+): Promise<"posted" | "copied" | "failed"> {
+  try {
+    const res = await shareFn(text);
+    if (res?.commentId) {
+      toast("Posted to comments.");
+      return "posted";
+    }
+  } catch (err) {
+    console.error("[viral] shareToFeed failed, clipboard fallback:", err);
+  }
+  const ok = await copyToClipboard(text, "Copied. Paste it in a comment.");
+  return ok ? "copied" : "failed";
+}
+
+/**
  * Full-screen title-card stamp: big text that scales in, holds, scales out.
  * Used for CLUTCH / HUMILIATED / CLEAN SWEEP meme moments.
  */

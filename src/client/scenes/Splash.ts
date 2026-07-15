@@ -120,7 +120,8 @@ export class Splash extends Phaser.Scene {
       sfx.click();
       this.go();
     });
-    this.time.delayedCall(1600, () => this.go());
+    // Short auto-advance only (critics hated 1.6s brand tax). Tap still wins.
+    this.time.delayedCall(500, () => this.go());
   }
 
   private hookCopy(): { line: string; cta: string } {

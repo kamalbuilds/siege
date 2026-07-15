@@ -131,4 +131,10 @@ export interface PlayerProfile {
   unreadRaids: number;
   /** Live Reddit identity when loaded on init. */
   crest?: import("./crest").SnooCrest;
+  /** Latest unread attackers for feed drama (u/names + breach). */
+  lastRaiders?: Array<{
+    attacker: string;
+    attackerIsAi: boolean;
+    breached: boolean;
+  }>;
 }

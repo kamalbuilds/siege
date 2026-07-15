@@ -69,14 +69,23 @@ function newKeepId(): string {
 /** Assemble the caller's live PlayerProfile (spec §; matches client net.ts). */
 async function buildProfile(username: string): Promise<PlayerProfile> {
   const keepId = await getUserKeepId(username);
-  const [keep, rating, rank, shotsLeft, unreadRaids, stone] = await Promise.all([
+  const [keep, rating, rank, shotsLeft, unreadRaids, stone, inbox] = await Promise.all([
     keepId ? getKeep(keepId) : Promise.resolve(undefined),
     getRating(username),
     rankOf(username),
     getShotsRemaining(username, DAILY_SHOTS),
     getUnreadCount(username),
     getStone(username),
+    getInboxEntries(username),
   ]);
+  const lastRaiders = inbox
+    .filter((e) => !e.read)
+    .slice(0, 3)
+    .map((e) => ({
+      attacker: e.attacker,
+      attackerIsAi: e.attackerIsAi,
+      breached: e.breached,
+    }));
   return {
     username,
     rating,
@@ -85,6 +94,7 @@ async function buildProfile(username: string): Promise<PlayerProfile> {
     shotsLeft,
     hasKeep: !!keep,
     unreadRaids,
+    ...(lastRaiders.length > 0 ? { lastRaiders } : {}),
   };
 }
 
@@ -99,6 +109,33 @@ api.get("/init", async (c) => {
   const [profile, crest] = await Promise.all([buildProfile(username), loadSnooCrest(username)]);
   profile.crest = crest;
   return c.json({ profile, nightReportPending: profile.unreadRaids > 0, crest });
+});
+
+// ---------------------------------------------------------------------------
+// POST /api/share — post raid brag to the feed comment (Wreckage pattern)
+// ---------------------------------------------------------------------------
+
+api.post("/share", async (c) => {
+  const username = await requireUsername();
+  if (!username) return reject(c, "UNAUTHENTICATED", 401);
+  if (!context.postId) return reject(c, "NO_POST_CONTEXT", 400);
+
+  let body: { text?: string };
+  try {
+    body = (await c.req.json()) as { text?: string };
+  } catch {
+    return reject(c, "BAD_JSON", 400);
+  }
+  const text = (body.text ?? "").trim().slice(0, 900);
+  if (!text) return reject(c, "MISSING_TEXT", 400);
+
+  try {
+    const comment = await reddit.submitComment({ id: context.postId, text });
+    return c.json({ ok: true as const, commentId: comment.id });
+  } catch (err) {
+    console.error("[share] submitComment failed:", err);
+    return reject(c, "SHARE_FAILED", 422);
+  }
 });
 
 // ---------------------------------------------------------------------------

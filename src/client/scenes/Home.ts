@@ -562,15 +562,25 @@ export class Home extends Phaser.Scene {
       subtitle: hasKeep ? "Trap raiders overnight" : "Place walls. Hide the gem.",
     });
 
-    // Tertiary: ranks (left) + quiet night report (right) for discoverability
-    button(this, VIEW.W / 2 - 80, HUD_Y + 162, "RANKS", goRanks, {
+    // Friend raid (critic: challenge by username)
+    button(this, VIEW.W / 2, HUD_Y + 162, "RAID A FRIEND", () => void this.startFriendRaid(), {
+      w: 200,
+      h: 40,
+      fill: COLORS.ink,
+      textColor: COLORS.flagGold,
+      size: 13,
+      subtitle: "u/username",
+    });
+
+    // Tertiary: ranks (left) + quiet night report (right)
+    button(this, VIEW.W / 2 - 80, HUD_Y + 210, "RANKS", goRanks, {
       w: 148,
       h: 40,
       fill: COLORS.woodFrameHi,
       textColor: COLORS.parchment,
       size: 14,
     });
-    button(this, VIEW.W / 2 + 80, HUD_Y + 162, "NIGHT REPORT", goNight, {
+    button(this, VIEW.W / 2 + 80, HUD_Y + 210, "NIGHT REPORT", goNight, {
       w: 148,
       h: 40,
       fill: COLORS.stoneShadow,
@@ -591,6 +601,37 @@ export class Home extends Phaser.Scene {
     } catch (err) {
       console.error("[Home] matchmake failed:", err);
       toast("No raid targets available. Try again shortly.");
+    }
+  }
+
+  /** Prompt for u/username and matchmake their keep (friend challenge). */
+  private async startFriendRaid(): Promise<void> {
+    if (store.profile.shotsLeft <= 0) {
+      toast("No shots left today. Come back tomorrow.");
+      return;
+    }
+    const raw =
+      typeof window !== "undefined"
+        ? window.prompt("Raid a friend — enter their Reddit username (no u/)")
+        : null;
+    const name = (raw ?? "").trim().replace(/^u\//i, "");
+    if (!name) return;
+    if (!/^[A-Za-z0-9_-]{2,32}$/.test(name)) {
+      toast("That does not look like a Reddit username.");
+      return;
+    }
+    try {
+      const target = await api.matchmake({ challengeUsername: name });
+      store.raidTarget = target.keep;
+      this.scene.start("Raid", { keep: target.keep, isRevenge: true });
+      toast(`Raiding u/${name}'s keep.`);
+    } catch (err) {
+      console.error("[Home] friend raid failed:", err);
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("FRIEND_NO_KEEP")) toast(`u/${name} has no keep yet. Send them a challenge.`);
+      else if (msg.includes("SELF_RAID")) toast("You cannot raid yourself.");
+      else if (msg.includes("ALREADY_RAIDED")) toast("You already raided them today.");
+      else toast(`Could not find u/${name}'s keep.`);
     }
   }
 }

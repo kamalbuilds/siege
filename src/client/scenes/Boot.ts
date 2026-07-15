@@ -38,11 +38,12 @@ export class Boot extends Phaser.Scene {
         store.armNightRatingBanner();
         route = { nextKey: "NightReport" };
       } else if (!init.profile.hasKeep) {
-        // Cold open: auto-matchmake a seed/real keep and arm the slingshot.
+        // Cold open: auto-matchmake and skip brand Splash (critics: stone flying ≤3s).
         const target = await api.matchmake();
         store.raidTarget = target.keep;
         const rd: RaidData = { keep: target.keep, firstSession: true };
-        route = { nextKey: "Raid", nextData: rd };
+        this.scene.start("Raid", rd);
+        return;
       } else {
         route = { nextKey: "Home" };
       }

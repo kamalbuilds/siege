@@ -84,6 +84,13 @@ export const api = {
   init(): Promise<BootstrapResponse> {
     return jsonFetch<BootstrapResponse>("/api/init");
   },
+  /** Post brag/challenge text as a comment on the host post (feed-native). */
+  share(text: string): Promise<{ ok: true; commentId: string }> {
+    return jsonFetch<{ ok: true; commentId: string }>("/api/share", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+  },
   getMyKeep(): Promise<KeepResponse> {
     return jsonFetch<KeepResponse>("/api/keep");
   },

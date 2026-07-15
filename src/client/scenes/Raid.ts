@@ -35,8 +35,8 @@ import { api } from "../lib/net";
 import { sfx } from "../lib/sfx";
 import {
   buildBragCopy,
-  copyToClipboard,
   generateRaidOneLiner,
+  shareToFeedOrClipboard,
   showTitleStamp,
   type RaidHighlightInput,
 } from "../lib/viral";
@@ -1746,9 +1746,9 @@ export class Raid extends Phaser.Scene {
       this,
       cx,
       cy + cardH / 2 - 44,
-      "COPY BRAG",
+      "POST BRAG",
       () => {
-        void copyToClipboard(bragText, "Brag copied. Drop it in a comment.");
+        void shareToFeedOrClipboard(bragText, (t) => api.share(t));
       },
       {
         w: 200,
@@ -1921,16 +1921,16 @@ export class Raid extends Phaser.Scene {
       ease: "Sine.easeOut",
     });
 
-    // Keep COPY BRAG available after highlight fades
+    // Feed-native brag (comment post first; clipboard fallback)
     if (highlight) {
       const brag = buildBragCopy(highlight);
       button(
         this,
         VIEW.W / 2,
         VIEW.H * 0.5,
-        "COPY BRAG",
+        "POST BRAG",
         () => {
-          void copyToClipboard(brag, "Brag copied. Drop it in a comment.");
+          void shareToFeedOrClipboard(brag, (t) => api.share(t));
         },
         { w: 200, h: 40, fill: COLORS.flagGold, size: 15 }
       ).setDepth(41);

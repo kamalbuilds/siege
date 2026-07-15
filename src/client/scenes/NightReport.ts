@@ -11,7 +11,7 @@ import { paintBackground, button, toast, COLORS, css, FONT_DISPLAY, FONT_BODY } 
 import { VIEW, PLAY } from "../lib/geom";
 import { store } from "../lib/store";
 import { api } from "../lib/net";
-import { buildGotRaidedCopy, copyToClipboard } from "../lib/viral";
+import { buildGotRaidedCopy, shareToFeedOrClipboard } from "../lib/viral";
 
 type Clip = { replay: Replay; entry: InboxEntry };
 
@@ -520,9 +520,9 @@ export class NightReport extends Phaser.Scene {
       this,
       VIEW.W / 2,
       VIEW.H * 0.56,
-      'COPY "I GOT RAIDED"',
+      "POST RAID STORY",
       () => {
-        void copyToClipboard(shareText, "Copied. Paste your raid story in a comment.");
+        void shareToFeedOrClipboard(shareText, (t) => api.share(t));
       },
       {
         w: 260,

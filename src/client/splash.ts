@@ -61,14 +61,28 @@ async function init(): Promise<void> {
 
     if (profile.unreadRaids > 0) {
       const n = profile.unreadRaids;
-      const hook = pickRotating(SPLASH_HOOKS_RAIDED, salt)(n);
-      if (teaser) teaser.textContent = hook;
+      const raiders = profile.lastRaiders ?? [];
+      const face =
+        raiders.length > 0
+          ? (() => {
+              const top = raiders[0]!;
+              const who = top.attackerIsAi ? top.attacker : `u/${top.attacker}`;
+              return top.breached
+                ? `${who} BREACHED your keep`
+                : `${who} hit your walls`;
+            })()
+          : pickRotating(SPLASH_HOOKS_RAIDED, salt)(n);
+      if (teaser) teaser.textContent = face;
       if (ctaLabel) ctaLabel.textContent = "TAP TO WATCH";
       if (ticker) {
-        ticker.textContent = pickRotating(
-          ["fresh siege footage", "your gem is trembling", "night report ready", "they hit your walls"],
-          salt + 1
-        );
+        const more =
+          raiders.length > 1
+            ? `+${raiders.length - 1} more overnight`
+            : pickRotating(
+                ["fresh siege footage", "your gem is trembling", "night report ready", "they hit your walls"],
+                salt + 1
+              );
+        ticker.textContent = more;
       }
       showOvernight(n);
     } else if (!profile.hasKeep) {
