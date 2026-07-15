@@ -150,18 +150,34 @@ export function button(
     c.add(sub);
   }
 
-  // Min 44px one-thumb targets (mobile)
-  const hitH = Math.max(h, 44);
-  const hitW = Math.max(w, 44);
+  // Min 44px one-thumb targets (mobile). Use pointerup so Devvit webview
+  // scroll/drag does not swallow the action (BUILD YOUR KEEP was dead).
+  const hitH = Math.max(h, 48);
+  const hitW = Math.max(w, 48);
   c.setSize(hitW, hitH);
-  c.setInteractive(new Phaser.Geom.Rectangle(-hitW / 2, -hitH / 2, hitW, hitH), Phaser.Geom.Rectangle.Contains);
+  c.setInteractive(
+    new Phaser.Geom.Rectangle(-hitW / 2, -hitH / 2, hitW, hitH),
+    Phaser.Geom.Rectangle.Contains
+  );
+  if (c.input) c.input.cursor = "pointer";
   c.on("pointerover", () => scene.tweens.add({ targets: c, scale: 1.05, duration: 90 }));
   c.on("pointerout", () => scene.tweens.add({ targets: c, scale: 1, duration: 90 }));
+  let armed = false;
   c.on("pointerdown", () => {
+    armed = true;
     sfx.unlock();
     sfx.click();
-    scene.tweens.add({ targets: c, scale: 0.94, duration: 60, yoyo: true });
+    scene.tweens.add({ targets: c, scale: 0.94, duration: 60 });
+  });
+  c.on("pointerup", () => {
+    scene.tweens.add({ targets: c, scale: 1, duration: 60 });
+    if (!armed) return;
+    armed = false;
     onClick();
+  });
+  c.on("pointerupoutside", () => {
+    armed = false;
+    scene.tweens.add({ targets: c, scale: 1, duration: 60 });
   });
   return c;
 }

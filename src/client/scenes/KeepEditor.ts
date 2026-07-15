@@ -103,9 +103,9 @@ export class KeepEditor extends Phaser.Scene {
   private async loadInitial(): Promise<void> {
     let layout: KeepLayout;
     if (this.guided) {
-      // Guided: start EMPTY so the player places the 3 recommended pieces.
-      // Suggested layout is still available as a soft "fill" if they want it later.
-      layout = { seed: randomSeed(), gem: { x: 170, y: 320 }, pieces: [] };
+      // Guided: seed a legal starter keep so PUBLISH works even if the player
+      // only nudges pieces. They can still drag/delete freely.
+      layout = suggestedLayout();
     } else {
       try {
         const mine = await api.getMyKeep();
@@ -125,7 +125,7 @@ export class KeepEditor extends Phaser.Scene {
     for (const p of layout.pieces) this.addPlaced(p.kind, toScreen(p.x, p.y), p.angle);
     this.refreshMeter();
     if (this.guided) {
-      toast("Tap the glowing pieces. Place 3 to go live.");
+      toast("Starter keep ready. Drag pieces, then PUBLISH so friends can raid you.");
     }
   }
 

@@ -1977,11 +1977,40 @@ export class Raid extends Phaser.Scene {
     ratingDelta: number,
     highlight?: RaidHighlightInput
   ): void {
-    const overlay = this.add.graphics().setDepth(40);
-    overlay.fillStyle(COLORS.ink, 0.72);
-    overlay.fillRect(0, 0, VIEW.W, VIEW.H);
+    // Stop raid aiming so CTAs receive the next tap (was eating BUILD YOUR KEEP).
+    this.canAim = false;
+    this.aiming = false;
+    this.input.off("pointerdown", this.onPointerDown, this);
+    this.input.off("pointermove", this.onPointerMove, this);
+    this.input.off("pointerup", this.onPointerUp, this);
 
-    if (this.firstSession && breached) {
+    const overlay = this.add.graphics().setDepth(80);
+    overlay.fillStyle(COLORS.ink, 0.78);
+    overlay.fillRect(0, 0, VIEW.W, VIEW.H);
+    overlay.setInteractive(
+      new Phaser.Geom.Rectangle(0, 0, VIEW.W, VIEW.H),
+      Phaser.Geom.Rectangle.Contains
+    );
+
+    const stars = raidStars({
+      breached,
+      gemHpEnd: highlight?.gemHpEnd ?? (breached ? 0 : GEM_MAX_HP),
+      gemMaxHp: GEM_MAX_HP,
+      shotsUsed: highlight?.shotsUsed ?? this.shotsUsed,
+    });
+    const pts = raidPoints({
+      breached,
+      gemHpEnd: highlight?.gemHpEnd ?? (breached ? 0 : GEM_MAX_HP),
+      gemMaxHp: GEM_MAX_HP,
+      loot,
+      ratingDelta,
+      stars,
+    });
+
+    if (breached || stars >= 2) {
+      this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.28);
+      this.time.delayedCall(180, () => this.spawnConfettiBurst(VIEW.W / 2 - 40, VIEW.H * 0.34));
+    } else if (stars >= 1) {
       this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.32);
     }
 
@@ -1992,79 +2021,82 @@ export class Raid extends Phaser.Scene {
       : breached
         ? "BREACHED!"
         : "HELD";
-    const verdict = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.24, headline, {
+    this.add
+      .text(VIEW.W / 2, VIEW.H * 0.18, headline, {
         fontFamily: FONT_DISPLAY,
-        fontSize: this.firstSession ? "36px" : "42px",
+        fontSize: this.firstSession ? "32px" : "36px",
         color: css(breached ? COLORS.gemGlow : COLORS.parchmentLo),
         fontStyle: "bold",
         stroke: css(COLORS.ink),
         strokeThickness: 5,
       })
       .setOrigin(0.5)
-      .setDepth(41)
-      .setScale(0.35)
-      .setAlpha(0);
-    this.tweens.add({
-      targets: verdict,
-      scale: 1.12,
-      alpha: 1,
-      duration: 360,
-      ease: "Back.out",
-    });
-    this.tweens.add({ targets: verdict, scale: 1, duration: 140, delay: 360 });
+      .setDepth(90);
 
-    // loot coins fly into HUD
-    this.flyLootCoins(loot > 0 ? loot : 6, VIEW.W / 2, VIEW.H * 0.36);
+    this.flyLootCoins(loot > 0 ? loot : 6, VIEW.W / 2, VIEW.H * 0.3);
 
-    const lootTxt = this.add
+    this.add
+      .text(VIEW.W / 2, VIEW.H * 0.3, `${starGlyphs(stars)}   ${pts} PTS`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "20px",
+        color: css(COLORS.flagGold),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(90);
+
+    this.add
       .text(VIEW.W / 2, VIEW.H * 0.36, `+${loot} Stone`, {
         fontFamily: FONT_BODY,
-        fontSize: "22px",
+        fontSize: "20px",
         color: css(COLORS.flagGold),
         fontStyle: "bold",
       })
       .setOrigin(0.5)
-      .setDepth(41)
-      .setAlpha(0);
-    this.tweens.add({ targets: lootTxt, alpha: 1, y: VIEW.H * 0.35, duration: 280, delay: 120 });
+      .setDepth(90);
 
-    // rating +Δ with spring pop
     const sign = ratingDelta >= 0 ? "+" : "";
-    const ratingTxt = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.42, `rating ${sign}${ratingDelta}`, {
+    const ratingLabel =
+      ratingDelta === 0 && !breached
+        ? "PRACTICE  ·  rating unchanged"
+        : `RATING ${sign}${ratingDelta}`;
+    this.add
+      .text(VIEW.W / 2, VIEW.H * 0.42, ratingLabel, {
         fontFamily: FONT_DISPLAY,
-        fontSize: "26px",
-        color: css(ratingDelta >= 0 ? COLORS.flagGold : COLORS.tntRed),
+        fontSize: "18px",
+        color: css(ratingDelta > 0 ? COLORS.flagGold : ratingDelta < 0 ? COLORS.tntRed : COLORS.parchmentLo),
         fontStyle: "bold",
         stroke: css(COLORS.ink),
-        strokeThickness: 4,
+        strokeThickness: 3,
       })
       .setOrigin(0.5)
-      .setDepth(41)
-      .setScale(0.2)
-      .setAlpha(0);
-    this.tweens.add({
-      targets: ratingTxt,
-      scale: 1.25,
-      alpha: 1,
-      duration: 380,
-      delay: 280,
-      ease: "Back.out",
-      onStart: () => {
-        if (ratingDelta >= 0) sfx.ratingUp();
-        else sfx.nearMiss();
-      },
-    });
-    this.tweens.add({
-      targets: ratingTxt,
-      scale: 1,
-      duration: 160,
-      delay: 680,
-      ease: "Sine.easeOut",
-    });
+      .setDepth(90);
+    if (ratingDelta > 0) sfx.ratingUp();
 
-    // Feed-native brag (comment post first; clipboard fallback)
+    const goBuildKeep = (): void => {
+      try {
+        this.scene.start("KeepEditor", { guided: true });
+      } catch (err) {
+        console.error("[Raid] KeepEditor start failed:", err);
+        toast("Could not open keep builder. Try HOME.");
+        this.scene.start("Home");
+      }
+    };
+
+    const goRaidAgain = async (first: boolean): Promise<void> => {
+      try {
+        const target = await api.matchmake();
+        store.raidTarget = target.keep;
+        this.scene.start("Raid", { keep: target.keep, firstSession: first });
+      } catch (err) {
+        console.error("[Raid] rematch failed:", err);
+        toast("No targets available. Heading home.");
+        this.scene.start("Home");
+      }
+    };
+
     if (highlight) {
       const brag = buildBragCopy(highlight);
       button(
@@ -2075,65 +2107,66 @@ export class Raid extends Phaser.Scene {
         () => {
           void shareToFeedOrClipboard(brag, (t) => api.share(t));
         },
-        { w: 200, h: 40, fill: COLORS.flagGold, size: 15 }
-      ).setDepth(41);
+        { w: 220, h: 44, fill: COLORS.flagGold, size: 15 }
+      ).setDepth(91);
     }
 
-    // CTAs after brief fanfare
-    this.time.delayedCall(320, () => {
-      if (this.firstSession) {
-        button(
-          this,
-          VIEW.W / 2,
-          VIEW.H * 0.6,
-          "BUILD YOUR KEEP",
-          () => this.scene.start("KeepEditor", { guided: true }),
-          { icon: "tex-sword", w: 260, h: 52 }
-        ).setDepth(41);
-        label(this, VIEW.W / 2, VIEW.H * 0.6 + 48, "Nice raid. Now build YOUR keep so others can try.", 13, COLORS.parchmentLo)
-          .setDepth(41)
-          .setWordWrapWidth(300);
-        button(
-          this,
-          VIEW.W / 2,
-          VIEW.H * 0.76,
-          "RAID AGAIN",
-          async () => {
-            try {
-              const target = await api.matchmake();
-              store.raidTarget = target.keep;
-              this.scene.start("Raid", { keep: target.keep, firstSession: true });
-            } catch (err) {
-              console.error("[Raid] rematch failed:", err);
-              toast("No targets available. Heading home.");
-              this.scene.start("Home");
-            }
-          },
-          { w: 220, h: 48, fill: COLORS.parchmentLo }
-        ).setDepth(41);
-      } else {
-        button(this, VIEW.W / 2, VIEW.H * 0.58, "RAID AGAIN", async () => {
-          try {
-            const target = await api.matchmake();
-            store.raidTarget = target.keep;
-            this.scene.start("Raid", { keep: target.keep });
-          } catch (err) {
-            console.error("[Raid] rematch failed:", err);
-            toast("No targets available. Heading home.");
-            this.scene.start("Home");
-          }
-        }, { w: 240, h: 50 }).setDepth(41);
-        button(this, VIEW.W / 2, VIEW.H * 0.68, "WATCH REPLAY", () => this.scene.start("Replay", { fromRaid: true }), {
-          w: 240,
-          fill: COLORS.parchmentLo,
-        }).setDepth(41);
-        button(this, VIEW.W / 2, VIEW.H * 0.78, "HOME", () => this.scene.start("Home"), {
-          w: 200,
-          h: 44,
-          fill: COLORS.woodFrame,
-          textColor: COLORS.parchment,
-        }).setDepth(41);
-      }
-    });
+    // Always offer build if no keep yet (multiplayer entry), not only firstSession.
+    if (this.firstSession || !store.profile.hasKeep) {
+      button(this, VIEW.W / 2, VIEW.H * 0.6, "BUILD YOUR KEEP", goBuildKeep, {
+        icon: "tex-sword",
+        w: 280,
+        h: 56,
+        fill: COLORS.flagGold,
+        size: 18,
+        subtitle: "So friends can raid YOU",
+      }).setDepth(92);
+      label(
+        this,
+        VIEW.W / 2,
+        VIEW.H * 0.6 + 52,
+        "Multiplayer starts when your keep is live.",
+        13,
+        COLORS.parchmentLo
+      )
+        .setDepth(91)
+        .setWordWrapWidth(300);
+      button(
+        this,
+        VIEW.W / 2,
+        VIEW.H * 0.78,
+        "RAID AGAIN",
+        () => void goRaidAgain(true),
+        { w: 220, h: 48, fill: COLORS.parchmentLo, size: 15 }
+      ).setDepth(91);
+    } else {
+      button(this, VIEW.W / 2, VIEW.H * 0.56, "RAID AGAIN", () => void goRaidAgain(false), {
+        w: 240,
+        h: 50,
+        fill: COLORS.flagGold,
+      }).setDepth(91);
+      button(
+        this,
+        VIEW.W / 2,
+        VIEW.H * 0.66,
+        "FORTIFY KEEP",
+        () => this.scene.start("KeepEditor", { guided: false }),
+        { w: 220, h: 46, fill: COLORS.parchmentLo }
+      ).setDepth(91);
+      button(this, VIEW.W / 2, VIEW.H * 0.76, "WATCH REPLAY", () => this.scene.start("Replay", { fromRaid: true }), {
+        w: 200,
+        h: 42,
+        fill: COLORS.woodFrameHi,
+        textColor: COLORS.parchment,
+        size: 14,
+      }).setDepth(91);
+      button(this, VIEW.W / 2, VIEW.H * 0.86, "HOME", () => this.scene.start("Home"), {
+        w: 180,
+        h: 40,
+        fill: COLORS.woodFrame,
+        textColor: COLORS.parchment,
+        size: 14,
+      }).setDepth(91);
+    }
   }
 }

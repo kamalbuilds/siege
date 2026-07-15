@@ -40,10 +40,23 @@ export async function settleRaid(replay: Replay, targetKeep: Keep): Promise<Sett
   const attackerRatingBefore = await getRating(replay.attacker);
   const defenderRatingBefore = targetKeep.rating;
 
-  const elo = applyElo(attackerRatingBefore, defenderRatingBefore, replay.result.breached);
+  // Tutorial / cold-open soft landing: failed raids on AI keeps never burn rating.
+  // Winning vs AI still pays full ELO so a clean breach feels real.
+  // Human-vs-human always uses full zero-sum ELO (the multiplayer stake).
+  const practiceAiFail =
+    !replay.attackerIsAi && targetKeep.isAi && !replay.result.breached;
+  const elo = practiceAiFail
+    ? {
+        attackerRating: attackerRatingBefore,
+        defenderRating: defenderRatingBefore,
+        delta: 0,
+      }
+    : applyElo(attackerRatingBefore, defenderRatingBefore, replay.result.breached);
 
-  await syncPlayerRating(replay.attacker, elo.attackerRating);
-  await syncPlayerRating(targetKeep.owner, elo.defenderRating);
+  if (!practiceAiFail) {
+    await syncPlayerRating(replay.attacker, elo.attackerRating);
+    await syncPlayerRating(targetKeep.owner, elo.defenderRating);
+  }
 
   // Credit attacker's Stone wallet with the loot (spec §6.3). Ghost/AI raids
   // attack players and never claim loot for themselves, so this is a no-op for
