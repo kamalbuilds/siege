@@ -19,10 +19,28 @@ export function toast(msg: string): void {
 
 /** Paints the three bands + wood frame. Call first in every scene's create(). */
 export function paintBackground(scene: Phaser.Scene): void {
-  // wood everywhere (fills side margins & frame)
-  const wood = scene.add.image(VIEW.W / 2, VIEW.H / 2, "tex-wood");
-  wood.setDisplaySize(VIEW.W, VIEW.H);
-  // felt play-area
+  if (scene.textures.exists("art-bg")) {
+    // Cover-style rich tabletop photo; vignette keeps felt/frame readable
+    const bg = scene.add.image(VIEW.W / 2, VIEW.H / 2, "art-bg");
+    const tw = bg.width || VIEW.W;
+    const th = bg.height || VIEW.H;
+    const cover = Math.max(VIEW.W / tw, VIEW.H / th);
+    bg.setScale(cover).setDepth(-20);
+    const vig = scene.add.graphics().setDepth(-19);
+    vig.fillStyle(0x1a1210, 0.42);
+    vig.fillRect(0, 0, VIEW.W, VIEW.H);
+    // Soft edge darken so wood frame still reads as a tabletop border
+    vig.fillStyle(0x0d0806, 0.28);
+    vig.fillRect(0, 0, VIEW.W, 48);
+    vig.fillRect(0, VIEW.H - 56, VIEW.W, 56);
+    vig.fillRect(0, 0, 18, VIEW.H);
+    vig.fillRect(VIEW.W - 18, 0, 18, VIEW.H);
+  } else {
+    // wood everywhere (fills side margins & frame)
+    const wood = scene.add.image(VIEW.W / 2, VIEW.H / 2, "tex-wood");
+    wood.setDisplaySize(VIEW.W, VIEW.H);
+  }
+  // felt play-area (gameplay surface stays legible over photo or procedural wood)
   const felt = scene.add.image(PLAY.x + PLAY.w / 2, PLAY.y + PLAY.h / 2, "tex-felt");
   felt.setDisplaySize(PLAY.w, PLAY.h);
   // inner frame shadow around felt

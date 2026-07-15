@@ -23,21 +23,40 @@ export class Splash extends Phaser.Scene {
   }
 
   create(): void {
+    // Dimmed rich bg sits behind the brand mark and mini-keep
     paintBackground(this);
+    if (this.textures.exists("art-bg")) {
+      const dim = this.add.graphics().setDepth(-15);
+      dim.fillStyle(0x120e0c, 0.22);
+      dim.fillRect(0, 0, VIEW.W, VIEW.H);
+    }
     title(this, "SIEGE");
     sfx.unlock();
 
-    const big = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.22, "SIEGE", {
-        fontFamily: FONT_DISPLAY,
-        fontSize: "56px",
-        color: css(COLORS.flagGold),
-        fontStyle: "bold",
-      })
-      .setOrigin(0.5)
-      .setLetterSpacing(4)
-      .setAlpha(0);
-    big.setShadow(2, 3, css(COLORS.ink), 4, true, true);
+    // Logo mark at top when loaded; gold wordmark fallback otherwise
+    let brand: Phaser.GameObjects.GameObject;
+    if (this.textures.exists("art-logo")) {
+      const logo = this.add
+        .image(VIEW.W / 2, VIEW.H * 0.18, "art-logo")
+        .setOrigin(0.5)
+        .setDisplaySize(168, 168)
+        .setAlpha(0)
+        .setDepth(6);
+      brand = logo;
+    } else {
+      const big = this.add
+        .text(VIEW.W / 2, VIEW.H * 0.22, "SIEGE", {
+          fontFamily: FONT_DISPLAY,
+          fontSize: "56px",
+          color: css(COLORS.flagGold),
+          fontStyle: "bold",
+        })
+        .setOrigin(0.5)
+        .setLetterSpacing(4)
+        .setAlpha(0);
+      big.setShadow(2, 3, css(COLORS.ink), 4, true, true);
+      brand = big;
+    }
 
     this.drawMiniKeep();
 
@@ -69,7 +88,13 @@ export class Splash extends Phaser.Scene {
 
     const sword = this.add.image(VIEW.W / 2, VIEW.H * 0.52, "tex-sword").setScale(1.4).setAlpha(0).setDepth(4);
 
-    this.tweens.add({ targets: big, alpha: 1, y: VIEW.H * 0.2, duration: 480, ease: "Back.out" });
+    this.tweens.add({
+      targets: brand,
+      alpha: 1,
+      y: this.textures.exists("art-logo") ? VIEW.H * 0.17 : VIEW.H * 0.2,
+      duration: 480,
+      ease: "Back.out",
+    });
     this.tweens.add({ targets: sword, alpha: 0.85, duration: 400, delay: 200 });
     this.tweens.add({ targets: hookTxt, alpha: 1, duration: 350, delay: 450 });
     this.tweens.add({

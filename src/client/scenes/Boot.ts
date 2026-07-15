@@ -16,6 +16,13 @@ export class Boot extends Phaser.Scene {
     super("Boot");
   }
 
+  /** Load rich art (bg, logo, piece sheet). Procedural atlas still built in create(). */
+  preload(): void {
+    this.load.image("art-bg", "assets/bg.jpg");
+    this.load.image("art-logo", "assets/logo.png");
+    this.load.image("art-pieces", "assets/art/pieces-sheet.png");
+  }
+
   async create(): Promise<void> {
     buildTextures(this);
     await this.ensureFonts();

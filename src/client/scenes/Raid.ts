@@ -128,6 +128,7 @@ export class Raid extends Phaser.Scene {
     paintBackground(this);
     title(this, "RAID");
     sfx.unlock();
+    this.paintShelfArt();
 
     this.built = buildKeepBodies(this, this.keep.layout);
     this.matter.world.setBounds(PLAY.x, PLAY.y, PLAY.w, PLAY.h);
@@ -155,6 +156,25 @@ export class Raid extends Phaser.Scene {
     this.input.on("pointerup", this.onPointerUp, this);
 
     this.reserveThenArm();
+  }
+
+  /** Decorative corner of the piece sheet in the wood HUD band (visual only). */
+  private paintShelfArt(): void {
+    if (!this.textures.exists("art-pieces")) return;
+    const cx = VIEW.W - 48;
+    const cy = HUD_Y + 48;
+    const plate = this.add.graphics().setDepth(0);
+    plate.fillStyle(COLORS.woodFrameLo, 0.55);
+    plate.fillRoundedRect(cx - 40, cy - 40, 80, 80, 10);
+    plate.lineStyle(2, COLORS.woodFrameHi, 0.45);
+    plate.strokeRoundedRect(cx - 40, cy - 40, 80, 80, 10);
+    this.add
+      .image(cx, cy, "art-pieces")
+      .setOrigin(0.5)
+      .setDisplaySize(72, 72)
+      .setAlpha(0.42)
+      .setDepth(1)
+      .setAngle(-8);
   }
 
   private async reserveThenArm(): Promise<void> {
