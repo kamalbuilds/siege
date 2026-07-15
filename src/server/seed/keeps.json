@@ -1,0 +1,4046 @@
+[
+  {
+    "id": "seed_01",
+    "owner": "keepmaster_01",
+    "isAi": true,
+    "layout": {
+      "seed": 10000,
+      "gem": {
+        "x": 169.8,
+        "y": 84.3
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 54.3,
+          "y": 188.3,
+          "angle": -0.035
+        },
+        {
+          "kind": "wall",
+          "x": 148.9,
+          "y": 186.7,
+          "angle": 0.023
+        },
+        {
+          "kind": "wall",
+          "x": 249.5,
+          "y": 190.7,
+          "angle": -0.06
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 184.3,
+          "angle": -0.055
+        },
+        {
+          "kind": "bastion",
+          "x": 48.1,
+          "y": 251,
+          "angle": 0.101
+        },
+        {
+          "kind": "wall",
+          "x": 148.6,
+          "y": 249.5,
+          "angle": -0.004
+        },
+        {
+          "kind": "bumper",
+          "x": 238.4,
+          "y": 256.6,
+          "angle": -0.104
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 250.2,
+          "angle": 0.011
+        },
+        {
+          "kind": "bumper",
+          "x": 45,
+          "y": 321.3,
+          "angle": 0.115
+        },
+        {
+          "kind": "wall",
+          "x": 152.8,
+          "y": 318.7,
+          "angle": -0.028
+        },
+        {
+          "kind": "wall",
+          "x": 243.7,
+          "y": 319,
+          "angle": -0.067
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 900,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_02",
+    "owner": "keepmaster_02",
+    "isAi": true,
+    "layout": {
+      "seed": 10137,
+      "gem": {
+        "x": 159.3,
+        "y": 88
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 50,
+          "y": 190.1,
+          "angle": -0.127
+        },
+        {
+          "kind": "flipper",
+          "x": 154.8,
+          "y": 193.3,
+          "angle": 0.119
+        },
+        {
+          "kind": "wall",
+          "x": 246.6,
+          "y": 186.2,
+          "angle": -0.031
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 189.6,
+          "angle": 0.023
+        },
+        {
+          "kind": "decoy",
+          "x": 44.2,
+          "y": 272.3,
+          "angle": -0.019
+        },
+        {
+          "kind": "flipper",
+          "x": 151.4,
+          "y": 272.8,
+          "angle": 0.09
+        },
+        {
+          "kind": "wall",
+          "x": 240.1,
+          "y": 271.4,
+          "angle": 0.026
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 274.6,
+          "angle": -0.007
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 912,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_03",
+    "owner": "keepmaster_03",
+    "isAi": true,
+    "layout": {
+      "seed": 10274,
+      "gem": {
+        "x": 167.7,
+        "y": 94.7
+      },
+      "pieces": [
+        {
+          "kind": "tnt",
+          "x": 37,
+          "y": 193.4,
+          "angle": 0.057
+        },
+        {
+          "kind": "tnt",
+          "x": 133.9,
+          "y": 187.9,
+          "angle": -0.131
+        },
+        {
+          "kind": "wall",
+          "x": 249,
+          "y": 190.1,
+          "angle": 0.016
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 195.2,
+          "angle": 0.036
+        },
+        {
+          "kind": "bastion",
+          "x": 45.5,
+          "y": 273.9,
+          "angle": 0.109
+        },
+        {
+          "kind": "wall",
+          "x": 155.1,
+          "y": 273.5,
+          "angle": -0.041
+        },
+        {
+          "kind": "tnt",
+          "x": 226.1,
+          "y": 270.7,
+          "angle": 0.042
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 272.6,
+          "angle": -0.038
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 924,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_04",
+    "owner": "keepmaster_04",
+    "isAi": true,
+    "layout": {
+      "seed": 10411,
+      "gem": {
+        "x": 156.6,
+        "y": 85.8
+      },
+      "pieces": [
+        {
+          "kind": "bumper",
+          "x": 45.8,
+          "y": 191.8,
+          "angle": 0.033
+        },
+        {
+          "kind": "bumper",
+          "x": 139.7,
+          "y": 193.4,
+          "angle": -0.139
+        },
+        {
+          "kind": "bumper",
+          "x": 236.6,
+          "y": 194.9,
+          "angle": -0.082
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 191,
+          "angle": -0.014
+        },
+        {
+          "kind": "wall",
+          "x": 50.3,
+          "y": 258.9,
+          "angle": 0.049
+        },
+        {
+          "kind": "bumper",
+          "x": 143.2,
+          "y": 254.8,
+          "angle": -0.129
+        },
+        {
+          "kind": "wall",
+          "x": 243.3,
+          "y": 252.2,
+          "angle": 0.058
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 252.5,
+          "angle": -0.047
+        },
+        {
+          "kind": "wall",
+          "x": 61.7,
+          "y": 322.2,
+          "angle": -0.011
+        },
+        {
+          "kind": "bumper",
+          "x": 145.6,
+          "y": 311.8,
+          "angle": -0.049
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 937,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_05",
+    "owner": "keepmaster_05",
+    "isAi": true,
+    "layout": {
+      "seed": 10548,
+      "gem": {
+        "x": 189.2,
+        "y": 100.9
+      },
+      "pieces": [
+        {
+          "kind": "portcullis",
+          "x": 55.9,
+          "y": 193.6,
+          "angle": -0.034
+        },
+        {
+          "kind": "bastion",
+          "x": 146,
+          "y": 185.6,
+          "angle": -0.084
+        },
+        {
+          "kind": "bastion",
+          "x": 234.2,
+          "y": 192.1,
+          "angle": 0.095
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 187.7,
+          "angle": 0.006
+        },
+        {
+          "kind": "wall",
+          "x": 58.6,
+          "y": 277.5,
+          "angle": 0.066
+        },
+        {
+          "kind": "bumper",
+          "x": 134.3,
+          "y": 277.3,
+          "angle": -0.066
+        },
+        {
+          "kind": "wall",
+          "x": 246.8,
+          "y": 276.8,
+          "angle": 0.022
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 269.4,
+          "angle": -0.018
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 949,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_06",
+    "owner": "keepmaster_06",
+    "isAi": true,
+    "layout": {
+      "seed": 10685,
+      "gem": {
+        "x": 184.9,
+        "y": 92
+      },
+      "pieces": [
+        {
+          "kind": "pivot",
+          "x": 62.5,
+          "y": 189.7,
+          "angle": -0.081
+        },
+        {
+          "kind": "pivot",
+          "x": 150.6,
+          "y": 186.6,
+          "angle": -0.097
+        },
+        {
+          "kind": "pivot",
+          "x": 250.7,
+          "y": 187.6,
+          "angle": -0.125
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 192.6,
+          "angle": 0.015
+        },
+        {
+          "kind": "wall",
+          "x": 57,
+          "y": 252,
+          "angle": 0.075
+        },
+        {
+          "kind": "pivot",
+          "x": 161.5,
+          "y": 251.4,
+          "angle": -0.057
+        },
+        {
+          "kind": "wall",
+          "x": 252.4,
+          "y": 249.5,
+          "angle": 0.018
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 257.1,
+          "angle": 0.109
+        },
+        {
+          "kind": "wall",
+          "x": 50.2,
+          "y": 314.6,
+          "angle": -0.045
+        },
+        {
+          "kind": "wall",
+          "x": 147.5,
+          "y": 317.9,
+          "angle": 0.069
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 961,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_07",
+    "owner": "keepmaster_07",
+    "isAi": true,
+    "layout": {
+      "seed": 10822,
+      "gem": {
+        "x": 156.1,
+        "y": 81.4
+      },
+      "pieces": [
+        {
+          "kind": "decoy",
+          "x": 45.1,
+          "y": 192.6,
+          "angle": 0.011
+        },
+        {
+          "kind": "wall",
+          "x": 157.4,
+          "y": 194.6,
+          "angle": -0.014
+        },
+        {
+          "kind": "wall",
+          "x": 251.4,
+          "y": 191.7,
+          "angle": 0.026
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 186.6,
+          "angle": -0.054
+        },
+        {
+          "kind": "flipper",
+          "x": 62,
+          "y": 258.7,
+          "angle": -0.052
+        },
+        {
+          "kind": "wall",
+          "x": 144.9,
+          "y": 249.5,
+          "angle": -0.021
+        },
+        {
+          "kind": "decoy",
+          "x": 230.3,
+          "y": 254.5,
+          "angle": 0.11
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 248.1,
+          "angle": 0.065
+        },
+        {
+          "kind": "decoy",
+          "x": 44.2,
+          "y": 322,
+          "angle": 0.099
+        },
+        {
+          "kind": "wall",
+          "x": 152.2,
+          "y": 319.4,
+          "angle": 0.069
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 973,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_08",
+    "owner": "keepmaster_08",
+    "isAi": true,
+    "layout": {
+      "seed": 10959,
+      "gem": {
+        "x": 174.9,
+        "y": 72.7
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 52.2,
+          "y": 193.3,
+          "angle": -0.028
+        },
+        {
+          "kind": "bastion",
+          "x": 140.8,
+          "y": 187.6,
+          "angle": 0.024
+        },
+        {
+          "kind": "flipper",
+          "x": 244.5,
+          "y": 188.8,
+          "angle": -0.108
+        },
+        {
+          "kind": "tnt",
+          "x": 321,
+          "y": 190,
+          "angle": 0.106
+        },
+        {
+          "kind": "bumper",
+          "x": 52.7,
+          "y": 269.2,
+          "angle": 0.018
+        },
+        {
+          "kind": "pivot",
+          "x": 163,
+          "y": 272.7,
+          "angle": -0.092
+        },
+        {
+          "kind": "wall",
+          "x": 248.6,
+          "y": 273.9,
+          "angle": 0.045
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 273.7,
+          "angle": 0.023
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 986,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_09",
+    "owner": "keepmaster_09",
+    "isAi": true,
+    "layout": {
+      "seed": 11096,
+      "gem": {
+        "x": 168.7,
+        "y": 86.3
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 58.5,
+          "y": 191.1,
+          "angle": 0.011
+        },
+        {
+          "kind": "wall",
+          "x": 157.8,
+          "y": 189,
+          "angle": 0.034
+        },
+        {
+          "kind": "wall",
+          "x": 247.6,
+          "y": 191.3,
+          "angle": -0.048
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 187.9,
+          "angle": 0.063
+        },
+        {
+          "kind": "bastion",
+          "x": 49.1,
+          "y": 248.5,
+          "angle": 0.03
+        },
+        {
+          "kind": "wall",
+          "x": 156.5,
+          "y": 250.4,
+          "angle": 0.005
+        },
+        {
+          "kind": "bumper",
+          "x": 245,
+          "y": 257.1,
+          "angle": 0.098
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 259.1,
+          "angle": 0.071
+        },
+        {
+          "kind": "bumper",
+          "x": 47.8,
+          "y": 314.2,
+          "angle": 0.12
+        },
+        {
+          "kind": "wall",
+          "x": 159.4,
+          "y": 311.8,
+          "angle": 0.022
+        },
+        {
+          "kind": "wall",
+          "x": 251.1,
+          "y": 313,
+          "angle": 0.022
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 998,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_10",
+    "owner": "keepmaster_10",
+    "isAi": true,
+    "layout": {
+      "seed": 11233,
+      "gem": {
+        "x": 163.9,
+        "y": 80.3
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 64.4,
+          "y": 184.5,
+          "angle": 0.1
+        },
+        {
+          "kind": "flipper",
+          "x": 157.7,
+          "y": 188.5,
+          "angle": 0.097
+        },
+        {
+          "kind": "wall",
+          "x": 252.3,
+          "y": 194.6,
+          "angle": 0.065
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 189.6,
+          "angle": -0.067
+        },
+        {
+          "kind": "decoy",
+          "x": 41.8,
+          "y": 272.2,
+          "angle": 0.027
+        },
+        {
+          "kind": "flipper",
+          "x": 147.9,
+          "y": 278.5,
+          "angle": 0.097
+        },
+        {
+          "kind": "wall",
+          "x": 247.2,
+          "y": 272.7,
+          "angle": -0.053
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 277.5,
+          "angle": -0.069
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 1010,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_11",
+    "owner": "keepmaster_11",
+    "isAi": true,
+    "layout": {
+      "seed": 11370,
+      "gem": {
+        "x": 153.4,
+        "y": 81.8
+      },
+      "pieces": [
+        {
+          "kind": "tnt",
+          "x": 44.9,
+          "y": 186.5,
+          "angle": -0.02
+        },
+        {
+          "kind": "tnt",
+          "x": 142,
+          "y": 193.9,
+          "angle": 0.069
+        },
+        {
+          "kind": "wall",
+          "x": 242.4,
+          "y": 195,
+          "angle": -0.032
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 194.2,
+          "angle": 0.029
+        },
+        {
+          "kind": "bastion",
+          "x": 40,
+          "y": 271,
+          "angle": 0.136
+        },
+        {
+          "kind": "wall",
+          "x": 151.7,
+          "y": 277.3,
+          "angle": -0.026
+        },
+        {
+          "kind": "tnt",
+          "x": 230.9,
+          "y": 271.4,
+          "angle": 0.122
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 273.6,
+          "angle": -0.019
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 1022,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_12",
+    "owner": "keepmaster_12",
+    "isAi": true,
+    "layout": {
+      "seed": 11507,
+      "gem": {
+        "x": 166.6,
+        "y": 91.7
+      },
+      "pieces": [
+        {
+          "kind": "bumper",
+          "x": 45.6,
+          "y": 185.7,
+          "angle": 0.048
+        },
+        {
+          "kind": "bumper",
+          "x": 141.3,
+          "y": 189.4,
+          "angle": -0.003
+        },
+        {
+          "kind": "bumper",
+          "x": 231.9,
+          "y": 186.7,
+          "angle": 0.064
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 190.8,
+          "angle": -0.041
+        },
+        {
+          "kind": "wall",
+          "x": 55.9,
+          "y": 250.7,
+          "angle": -0.062
+        },
+        {
+          "kind": "bumper",
+          "x": 144.3,
+          "y": 251.5,
+          "angle": -0.043
+        },
+        {
+          "kind": "wall",
+          "x": 254.8,
+          "y": 253.6,
+          "angle": 0.029
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 248.4,
+          "angle": 0.115
+        },
+        {
+          "kind": "wall",
+          "x": 54.6,
+          "y": 312.7,
+          "angle": 0.01
+        },
+        {
+          "kind": "bumper",
+          "x": 142,
+          "y": 322.5,
+          "angle": -0.093
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 1035,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_13",
+    "owner": "keepmaster_13",
+    "isAi": true,
+    "layout": {
+      "seed": 11644,
+      "gem": {
+        "x": 176.6,
+        "y": 74.4
+      },
+      "pieces": [
+        {
+          "kind": "portcullis",
+          "x": 57.6,
+          "y": 191.1,
+          "angle": 0.015
+        },
+        {
+          "kind": "bastion",
+          "x": 134.3,
+          "y": 195,
+          "angle": -0.037
+        },
+        {
+          "kind": "bastion",
+          "x": 232.3,
+          "y": 186.7,
+          "angle": -0.045
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 193.5,
+          "angle": 0.065
+        },
+        {
+          "kind": "wall",
+          "x": 61.5,
+          "y": 272.8,
+          "angle": 0.068
+        },
+        {
+          "kind": "bumper",
+          "x": 145.6,
+          "y": 274.9,
+          "angle": -0.144
+        },
+        {
+          "kind": "wall",
+          "x": 243.9,
+          "y": 273.4,
+          "angle": -0.053
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 270.8,
+          "angle": 0.104
+        }
+      ]
+    },
+    "budget": 100,
+    "rating": 1047,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_14",
+    "owner": "keepmaster_14",
+    "isAi": true,
+    "layout": {
+      "seed": 11781,
+      "gem": {
+        "x": 159.4,
+        "y": 107
+      },
+      "pieces": [
+        {
+          "kind": "pivot",
+          "x": 68.7,
+          "y": 189,
+          "angle": -0.058
+        },
+        {
+          "kind": "pivot",
+          "x": 149.8,
+          "y": 193.1,
+          "angle": -0.05
+        },
+        {
+          "kind": "pivot",
+          "x": 253.4,
+          "y": 188.2,
+          "angle": -0.137
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 185,
+          "angle": 0.011
+        },
+        {
+          "kind": "wall",
+          "x": 49.2,
+          "y": 258.1,
+          "angle": -0.068
+        },
+        {
+          "kind": "pivot",
+          "x": 157.9,
+          "y": 250.7,
+          "angle": 0.051
+        },
+        {
+          "kind": "wall",
+          "x": 245.5,
+          "y": 253.6,
+          "angle": -0.029
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 251.3,
+          "angle": -0.1
+        },
+        {
+          "kind": "wall",
+          "x": 48.9,
+          "y": 320.1,
+          "angle": -0.051
+        },
+        {
+          "kind": "pivot",
+          "x": 159.6,
+          "y": 319.1,
+          "angle": 0.046
+        }
+      ]
+    },
+    "budget": 104,
+    "rating": 1059,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_15",
+    "owner": "keepmaster_15",
+    "isAi": true,
+    "layout": {
+      "seed": 11918,
+      "gem": {
+        "x": 183.3,
+        "y": 82.5
+      },
+      "pieces": [
+        {
+          "kind": "decoy",
+          "x": 36.3,
+          "y": 184.1,
+          "angle": 0
+        },
+        {
+          "kind": "wall",
+          "x": 151.3,
+          "y": 186,
+          "angle": -0.006
+        },
+        {
+          "kind": "wall",
+          "x": 252.1,
+          "y": 184.1,
+          "angle": -0.058
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 185.3,
+          "angle": 0.066
+        },
+        {
+          "kind": "flipper",
+          "x": 56.8,
+          "y": 248.4,
+          "angle": 0.13
+        },
+        {
+          "kind": "wall",
+          "x": 150.7,
+          "y": 256.6,
+          "angle": 0.023
+        },
+        {
+          "kind": "decoy",
+          "x": 229.1,
+          "y": 250.8,
+          "angle": -0.021
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 251.6,
+          "angle": 0.022
+        },
+        {
+          "kind": "decoy",
+          "x": 42.7,
+          "y": 317.1,
+          "angle": -0.024
+        },
+        {
+          "kind": "wall",
+          "x": 157.6,
+          "y": 313.8,
+          "angle": -0.009
+        },
+        {
+          "kind": "wall",
+          "x": 251,
+          "y": 319.5,
+          "angle": -0.043
+        }
+      ]
+    },
+    "budget": 104,
+    "rating": 1071,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_16",
+    "owner": "keepmaster_16",
+    "isAi": true,
+    "layout": {
+      "seed": 12055,
+      "gem": {
+        "x": 177.8,
+        "y": 97
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 51.1,
+          "y": 188.2,
+          "angle": 0.034
+        },
+        {
+          "kind": "bastion",
+          "x": 143.2,
+          "y": 191.6,
+          "angle": -0.113
+        },
+        {
+          "kind": "flipper",
+          "x": 251.6,
+          "y": 195,
+          "angle": 0.054
+        },
+        {
+          "kind": "tnt",
+          "x": 321,
+          "y": 191,
+          "angle": 0.077
+        },
+        {
+          "kind": "bumper",
+          "x": 49,
+          "y": 273.3,
+          "angle": -0.079
+        },
+        {
+          "kind": "pivot",
+          "x": 154.5,
+          "y": 276,
+          "angle": -0.125
+        },
+        {
+          "kind": "wall",
+          "x": 255.5,
+          "y": 277.9,
+          "angle": -0.048
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 278,
+          "angle": 0.051
+        }
+      ]
+    },
+    "budget": 104,
+    "rating": 1084,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_17",
+    "owner": "keepmaster_17",
+    "isAi": true,
+    "layout": {
+      "seed": 12192,
+      "gem": {
+        "x": 157.5,
+        "y": 71.6
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 48.3,
+          "y": 186.2,
+          "angle": -0.049
+        },
+        {
+          "kind": "wall",
+          "x": 147.5,
+          "y": 190.8,
+          "angle": 0
+        },
+        {
+          "kind": "wall",
+          "x": 247.4,
+          "y": 185.4,
+          "angle": 0.075
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 184.6,
+          "angle": 0.035
+        },
+        {
+          "kind": "bastion",
+          "x": 39.3,
+          "y": 249.3,
+          "angle": 0.045
+        },
+        {
+          "kind": "wall",
+          "x": 154.4,
+          "y": 255.9,
+          "angle": 0.024
+        },
+        {
+          "kind": "bumper",
+          "x": 242.4,
+          "y": 256.6,
+          "angle": 0.122
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 256.3,
+          "angle": 0.057
+        },
+        {
+          "kind": "bumper",
+          "x": 43.5,
+          "y": 320.1,
+          "angle": 0.006
+        },
+        {
+          "kind": "wall",
+          "x": 147.7,
+          "y": 319.9,
+          "angle": -0.045
+        },
+        {
+          "kind": "bumper",
+          "x": 236.4,
+          "y": 316.6,
+          "angle": -0.147
+        }
+      ]
+    },
+    "budget": 104,
+    "rating": 1096,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_18",
+    "owner": "keepmaster_18",
+    "isAi": true,
+    "layout": {
+      "seed": 12329,
+      "gem": {
+        "x": 175.8,
+        "y": 89.9
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 52.9,
+          "y": 186.9,
+          "angle": -0.042
+        },
+        {
+          "kind": "flipper",
+          "x": 147,
+          "y": 189.6,
+          "angle": -0.074
+        },
+        {
+          "kind": "wall",
+          "x": 248,
+          "y": 192.3,
+          "angle": 0.047
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 191,
+          "angle": 0.011
+        },
+        {
+          "kind": "decoy",
+          "x": 47.3,
+          "y": 269.7,
+          "angle": 0.042
+        },
+        {
+          "kind": "flipper",
+          "x": 156.1,
+          "y": 276.6,
+          "angle": 0.114
+        },
+        {
+          "kind": "wall",
+          "x": 248.6,
+          "y": 275.7,
+          "angle": -0.02
+        },
+        {
+          "kind": "flipper",
+          "x": 302,
+          "y": 276.9,
+          "angle": 0.127
+        }
+      ]
+    },
+    "budget": 108,
+    "rating": 1108,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_19",
+    "owner": "keepmaster_19",
+    "isAi": true,
+    "layout": {
+      "seed": 12466,
+      "gem": {
+        "x": 157.5,
+        "y": 91.8
+      },
+      "pieces": [
+        {
+          "kind": "tnt",
+          "x": 36.1,
+          "y": 187.1,
+          "angle": -0.044
+        },
+        {
+          "kind": "tnt",
+          "x": 187.4,
+          "y": 191,
+          "angle": -0.125
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 188.3,
+          "angle": 0.074
+        },
+        {
+          "kind": "wall",
+          "x": 50.9,
+          "y": 248.7,
+          "angle": 0.018
+        },
+        {
+          "kind": "bastion",
+          "x": 194.6,
+          "y": 249.9,
+          "angle": 0.125
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 254.6,
+          "angle": 0.021
+        },
+        {
+          "kind": "tnt",
+          "x": 43.6,
+          "y": 312.4,
+          "angle": 0.09
+        },
+        {
+          "kind": "wall",
+          "x": 192.3,
+          "y": 315.5,
+          "angle": 0.03
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 312,
+          "angle": -0.064
+        }
+      ]
+    },
+    "budget": 108,
+    "rating": 1120,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_20",
+    "owner": "keepmaster_20",
+    "isAi": true,
+    "layout": {
+      "seed": 12603,
+      "gem": {
+        "x": 167.9,
+        "y": 103.7
+      },
+      "pieces": [
+        {
+          "kind": "bumper",
+          "x": 48.8,
+          "y": 186.4,
+          "angle": 0.106
+        },
+        {
+          "kind": "bumper",
+          "x": 140.9,
+          "y": 184.1,
+          "angle": 0.067
+        },
+        {
+          "kind": "bumper",
+          "x": 244,
+          "y": 184.6,
+          "angle": 0.066
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 194.6,
+          "angle": -0.064
+        },
+        {
+          "kind": "wall",
+          "x": 54.7,
+          "y": 252.1,
+          "angle": 0.016
+        },
+        {
+          "kind": "bumper",
+          "x": 140.1,
+          "y": 247.7,
+          "angle": -0.065
+        },
+        {
+          "kind": "wall",
+          "x": 240.3,
+          "y": 255.6,
+          "angle": -0.036
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 249.6,
+          "angle": 0.095
+        },
+        {
+          "kind": "wall",
+          "x": 57.8,
+          "y": 313.3,
+          "angle": -0.024
+        },
+        {
+          "kind": "bumper",
+          "x": 137.2,
+          "y": 316,
+          "angle": 0.037
+        },
+        {
+          "kind": "wall",
+          "x": 251.2,
+          "y": 312.1,
+          "angle": 0.024
+        }
+      ]
+    },
+    "budget": 108,
+    "rating": 1133,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_21",
+    "owner": "keepmaster_21",
+    "isAi": true,
+    "layout": {
+      "seed": 12740,
+      "gem": {
+        "x": 155,
+        "y": 104.8
+      },
+      "pieces": [
+        {
+          "kind": "portcullis",
+          "x": 46.2,
+          "y": 186.3,
+          "angle": 0.03
+        },
+        {
+          "kind": "bastion",
+          "x": 193.6,
+          "y": 187.5,
+          "angle": -0.004
+        },
+        {
+          "kind": "bastion",
+          "x": 314,
+          "y": 191.1,
+          "angle": -0.139
+        },
+        {
+          "kind": "wall",
+          "x": 54.1,
+          "y": 252.5,
+          "angle": -0.069
+        },
+        {
+          "kind": "wall",
+          "x": 199.6,
+          "y": 252.6,
+          "angle": 0.043
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 255.3,
+          "angle": -0.112
+        },
+        {
+          "kind": "wall",
+          "x": 53,
+          "y": 311.5,
+          "angle": -0.054
+        },
+        {
+          "kind": "bumper",
+          "x": 192.5,
+          "y": 318.9,
+          "angle": -0.136
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 320.8,
+          "angle": -0.008
+        }
+      ]
+    },
+    "budget": 108,
+    "rating": 1145,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_22",
+    "owner": "keepmaster_22",
+    "isAi": true,
+    "layout": {
+      "seed": 12877,
+      "gem": {
+        "x": 176.9,
+        "y": 106.5
+      },
+      "pieces": [
+        {
+          "kind": "pivot",
+          "x": 63.4,
+          "y": 188,
+          "angle": -0.089
+        },
+        {
+          "kind": "pivot",
+          "x": 156.1,
+          "y": 193.6,
+          "angle": -0.144
+        },
+        {
+          "kind": "pivot",
+          "x": 250.9,
+          "y": 184.5,
+          "angle": -0.143
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 193.1,
+          "angle": 0.071
+        },
+        {
+          "kind": "wall",
+          "x": 62.1,
+          "y": 253.2,
+          "angle": -0.072
+        },
+        {
+          "kind": "pivot",
+          "x": 155.9,
+          "y": 250.2,
+          "angle": 0.041
+        },
+        {
+          "kind": "wall",
+          "x": 245,
+          "y": 248.6,
+          "angle": 0.05
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 249.7,
+          "angle": -0.001
+        },
+        {
+          "kind": "wall",
+          "x": 53.7,
+          "y": 320.9,
+          "angle": 0.019
+        },
+        {
+          "kind": "pivot",
+          "x": 158.2,
+          "y": 318.3,
+          "angle": -0.02
+        },
+        {
+          "kind": "wall",
+          "x": 240.3,
+          "y": 318.4,
+          "angle": -0.07
+        }
+      ]
+    },
+    "budget": 112,
+    "rating": 1157,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_23",
+    "owner": "keepmaster_23",
+    "isAi": true,
+    "layout": {
+      "seed": 13014,
+      "gem": {
+        "x": 162.6,
+        "y": 70.3
+      },
+      "pieces": [
+        {
+          "kind": "decoy",
+          "x": 48.4,
+          "y": 184.6,
+          "angle": 0.095
+        },
+        {
+          "kind": "wall",
+          "x": 159.9,
+          "y": 185.5,
+          "angle": 0.04
+        },
+        {
+          "kind": "wall",
+          "x": 251.6,
+          "y": 195.8,
+          "angle": -0.035
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 195.4,
+          "angle": -0.072
+        },
+        {
+          "kind": "flipper",
+          "x": 59.4,
+          "y": 248.6,
+          "angle": -0.083
+        },
+        {
+          "kind": "wall",
+          "x": 148.4,
+          "y": 247.5,
+          "angle": 0.074
+        },
+        {
+          "kind": "decoy",
+          "x": 230,
+          "y": 249,
+          "angle": -0.08
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 257,
+          "angle": -0.052
+        },
+        {
+          "kind": "decoy",
+          "x": 45.6,
+          "y": 321.7,
+          "angle": -0.012
+        },
+        {
+          "kind": "wall",
+          "x": 151.9,
+          "y": 312,
+          "angle": 0.051
+        },
+        {
+          "kind": "decoy",
+          "x": 233.2,
+          "y": 315.3,
+          "angle": 0.104
+        }
+      ]
+    },
+    "budget": 112,
+    "rating": 1169,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_24",
+    "owner": "keepmaster_24",
+    "isAi": true,
+    "layout": {
+      "seed": 13151,
+      "gem": {
+        "x": 150.4,
+        "y": 97.1
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 49,
+          "y": 187.1,
+          "angle": 0.059
+        },
+        {
+          "kind": "bastion",
+          "x": 191.4,
+          "y": 190.9,
+          "angle": 0.137
+        },
+        {
+          "kind": "flipper",
+          "x": 302,
+          "y": 195.4,
+          "angle": -0.071
+        },
+        {
+          "kind": "tnt",
+          "x": 32.3,
+          "y": 255.3,
+          "angle": -0.141
+        },
+        {
+          "kind": "bumper",
+          "x": 192.5,
+          "y": 257.4,
+          "angle": -0.06
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 252.2,
+          "angle": 0.13
+        },
+        {
+          "kind": "wall",
+          "x": 59.3,
+          "y": 319.1,
+          "angle": 0.007
+        },
+        {
+          "kind": "bumper",
+          "x": 190.9,
+          "y": 319.9,
+          "angle": -0.039
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 315.3,
+          "angle": 0.049
+        }
+      ]
+    },
+    "budget": 112,
+    "rating": 1182,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_25",
+    "owner": "keepmaster_25",
+    "isAi": true,
+    "layout": {
+      "seed": 13288,
+      "gem": {
+        "x": 164.2,
+        "y": 89.3
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 53.5,
+          "y": 188.6,
+          "angle": 0.045
+        },
+        {
+          "kind": "wall",
+          "x": 145.5,
+          "y": 187.1,
+          "angle": 0.052
+        },
+        {
+          "kind": "wall",
+          "x": 241.3,
+          "y": 192,
+          "angle": -0.065
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 188.1,
+          "angle": 0.071
+        },
+        {
+          "kind": "bastion",
+          "x": 52.1,
+          "y": 247.9,
+          "angle": 0.079
+        },
+        {
+          "kind": "wall",
+          "x": 144.7,
+          "y": 256.7,
+          "angle": -0.015
+        },
+        {
+          "kind": "bumper",
+          "x": 244.7,
+          "y": 251.2,
+          "angle": -0.095
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 252.9,
+          "angle": 0.024
+        },
+        {
+          "kind": "bumper",
+          "x": 52.7,
+          "y": 318.5,
+          "angle": 0.017
+        },
+        {
+          "kind": "wall",
+          "x": 153.8,
+          "y": 314.8,
+          "angle": 0.039
+        },
+        {
+          "kind": "bumper",
+          "x": 240.9,
+          "y": 316.9,
+          "angle": -0.139
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 322.4,
+          "angle": -0.035
+        }
+      ]
+    },
+    "budget": 112,
+    "rating": 1194,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_26",
+    "owner": "keepmaster_26",
+    "isAi": true,
+    "layout": {
+      "seed": 13425,
+      "gem": {
+        "x": 183.2,
+        "y": 109.4
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 50.8,
+          "y": 189.7,
+          "angle": 0.051
+        },
+        {
+          "kind": "flipper",
+          "x": 197.9,
+          "y": 186.9,
+          "angle": 0.031
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 184.6,
+          "angle": -0.037
+        },
+        {
+          "kind": "wall",
+          "x": 50.2,
+          "y": 257.6,
+          "angle": -0.069
+        },
+        {
+          "kind": "decoy",
+          "x": 189.5,
+          "y": 248.1,
+          "angle": -0.06
+        },
+        {
+          "kind": "flipper",
+          "x": 302,
+          "y": 256,
+          "angle": 0.124
+        },
+        {
+          "kind": "wall",
+          "x": 50.9,
+          "y": 313.4,
+          "angle": -0.053
+        },
+        {
+          "kind": "flipper",
+          "x": 206.7,
+          "y": 316.6,
+          "angle": -0.047
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 314.8,
+          "angle": -0.069
+        }
+      ]
+    },
+    "budget": 116,
+    "rating": 1206,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_27",
+    "owner": "keepmaster_27",
+    "isAi": true,
+    "layout": {
+      "seed": 13562,
+      "gem": {
+        "x": 181.1,
+        "y": 109.1
+      },
+      "pieces": [
+        {
+          "kind": "tnt",
+          "x": 41.6,
+          "y": 189.6,
+          "angle": -0.078
+        },
+        {
+          "kind": "tnt",
+          "x": 178.4,
+          "y": 186.8,
+          "angle": 0.023
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 184.4,
+          "angle": -0.024
+        },
+        {
+          "kind": "wall",
+          "x": 54.6,
+          "y": 250.4,
+          "angle": -0.05
+        },
+        {
+          "kind": "bastion",
+          "x": 187.1,
+          "y": 250.6,
+          "angle": -0.081
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 252,
+          "angle": 0.036
+        },
+        {
+          "kind": "tnt",
+          "x": 36.7,
+          "y": 315.9,
+          "angle": -0.049
+        },
+        {
+          "kind": "wall",
+          "x": 194.3,
+          "y": 322.4,
+          "angle": -0.045
+        },
+        {
+          "kind": "tnt",
+          "x": 321,
+          "y": 316.4,
+          "angle": -0.146
+        }
+      ]
+    },
+    "budget": 116,
+    "rating": 1218,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_28",
+    "owner": "keepmaster_28",
+    "isAi": true,
+    "layout": {
+      "seed": 13699,
+      "gem": {
+        "x": 165.8,
+        "y": 88.3
+      },
+      "pieces": [
+        {
+          "kind": "bumper",
+          "x": 41.7,
+          "y": 189,
+          "angle": 0.047
+        },
+        {
+          "kind": "bumper",
+          "x": 143.5,
+          "y": 185.3,
+          "angle": -0.05
+        },
+        {
+          "kind": "bumper",
+          "x": 239.8,
+          "y": 185.6,
+          "angle": 0.061
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 188.3,
+          "angle": 0.069
+        },
+        {
+          "kind": "wall",
+          "x": 53.7,
+          "y": 249.4,
+          "angle": 0.012
+        },
+        {
+          "kind": "bumper",
+          "x": 140.2,
+          "y": 250.6,
+          "angle": 0.035
+        },
+        {
+          "kind": "wall",
+          "x": 248.4,
+          "y": 258.9,
+          "angle": -0.05
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 247.6,
+          "angle": -0.067
+        },
+        {
+          "kind": "wall",
+          "x": 53.6,
+          "y": 320.4,
+          "angle": -0.037
+        },
+        {
+          "kind": "bumper",
+          "x": 137.9,
+          "y": 313.4,
+          "angle": 0.006
+        },
+        {
+          "kind": "wall",
+          "x": 241.4,
+          "y": 318.9,
+          "angle": -0.002
+        }
+      ]
+    },
+    "budget": 116,
+    "rating": 1231,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_29",
+    "owner": "keepmaster_29",
+    "isAi": true,
+    "layout": {
+      "seed": 13836,
+      "gem": {
+        "x": 158.4,
+        "y": 77.5
+      },
+      "pieces": [
+        {
+          "kind": "portcullis",
+          "x": 48.5,
+          "y": 194.1,
+          "angle": -0.037
+        },
+        {
+          "kind": "bastion",
+          "x": 149.4,
+          "y": 195.4,
+          "angle": 0.143
+        },
+        {
+          "kind": "bastion",
+          "x": 234.7,
+          "y": 195.7,
+          "angle": 0.118
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 189.1,
+          "angle": -0.03
+        },
+        {
+          "kind": "wall",
+          "x": 63.3,
+          "y": 248.9,
+          "angle": 0.036
+        },
+        {
+          "kind": "bumper",
+          "x": 149.6,
+          "y": 247.3,
+          "angle": 0.029
+        },
+        {
+          "kind": "wall",
+          "x": 240.7,
+          "y": 255.4,
+          "angle": 0.03
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 257.2,
+          "angle": 0.048
+        },
+        {
+          "kind": "wall",
+          "x": 60.9,
+          "y": 320.2,
+          "angle": 0.038
+        },
+        {
+          "kind": "bumper",
+          "x": 146.5,
+          "y": 318.4,
+          "angle": -0.057
+        }
+      ]
+    },
+    "budget": 116,
+    "rating": 1243,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_30",
+    "owner": "keepmaster_30",
+    "isAi": true,
+    "layout": {
+      "seed": 13973,
+      "gem": {
+        "x": 152.9,
+        "y": 71.4
+      },
+      "pieces": [
+        {
+          "kind": "pivot",
+          "x": 55.4,
+          "y": 192.8,
+          "angle": -0.071
+        },
+        {
+          "kind": "pivot",
+          "x": 160.3,
+          "y": 195.2,
+          "angle": 0.023
+        },
+        {
+          "kind": "pivot",
+          "x": 258.9,
+          "y": 195.1,
+          "angle": 0.056
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 193.2,
+          "angle": 0.006
+        },
+        {
+          "kind": "wall",
+          "x": 59.8,
+          "y": 256.1,
+          "angle": 0.069
+        },
+        {
+          "kind": "pivot",
+          "x": 162.1,
+          "y": 256.6,
+          "angle": 0.147
+        },
+        {
+          "kind": "wall",
+          "x": 250,
+          "y": 249.1,
+          "angle": -0.035
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 254.6,
+          "angle": 0.126
+        },
+        {
+          "kind": "wall",
+          "x": 49.9,
+          "y": 313.1,
+          "angle": -0.011
+        },
+        {
+          "kind": "pivot",
+          "x": 156.4,
+          "y": 310.9,
+          "angle": -0.08
+        },
+        {
+          "kind": "wall",
+          "x": 246.7,
+          "y": 315.8,
+          "angle": -0.006
+        }
+      ]
+    },
+    "budget": 120,
+    "rating": 1255,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_31",
+    "owner": "keepmaster_31",
+    "isAi": true,
+    "layout": {
+      "seed": 14110,
+      "gem": {
+        "x": 182.2,
+        "y": 77.8
+      },
+      "pieces": [
+        {
+          "kind": "decoy",
+          "x": 42,
+          "y": 186.5,
+          "angle": -0.009
+        },
+        {
+          "kind": "wall",
+          "x": 158.9,
+          "y": 194,
+          "angle": 0
+        },
+        {
+          "kind": "wall",
+          "x": 246.5,
+          "y": 190.2,
+          "angle": 0.025
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 192.5,
+          "angle": 0.026
+        },
+        {
+          "kind": "flipper",
+          "x": 58.8,
+          "y": 258.4,
+          "angle": -0.147
+        },
+        {
+          "kind": "wall",
+          "x": 158.6,
+          "y": 249.5,
+          "angle": 0.015
+        },
+        {
+          "kind": "decoy",
+          "x": 242.6,
+          "y": 252.2,
+          "angle": 0.141
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 257.9,
+          "angle": -0.041
+        },
+        {
+          "kind": "decoy",
+          "x": 41.9,
+          "y": 320.3,
+          "angle": -0.035
+        },
+        {
+          "kind": "wall",
+          "x": 144.6,
+          "y": 313.3,
+          "angle": 0.038
+        },
+        {
+          "kind": "decoy",
+          "x": 236,
+          "y": 313,
+          "angle": 0.059
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 322.6,
+          "angle": -0.055
+        }
+      ]
+    },
+    "budget": 120,
+    "rating": 1267,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_32",
+    "owner": "keepmaster_32",
+    "isAi": true,
+    "layout": {
+      "seed": 14247,
+      "gem": {
+        "x": 155.2,
+        "y": 92.4
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 59.4,
+          "y": 192.7,
+          "angle": -0.017
+        },
+        {
+          "kind": "bastion",
+          "x": 149.9,
+          "y": 185.3,
+          "angle": 0.049
+        },
+        {
+          "kind": "flipper",
+          "x": 253.1,
+          "y": 186.5,
+          "angle": 0.123
+        },
+        {
+          "kind": "tnt",
+          "x": 321,
+          "y": 185.3,
+          "angle": 0.12
+        },
+        {
+          "kind": "bumper",
+          "x": 51.2,
+          "y": 247.8,
+          "angle": -0.148
+        },
+        {
+          "kind": "pivot",
+          "x": 149.3,
+          "y": 252.7,
+          "angle": -0.056
+        },
+        {
+          "kind": "wall",
+          "x": 251.9,
+          "y": 248.7,
+          "angle": -0.061
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 255.4,
+          "angle": 0.148
+        },
+        {
+          "kind": "wall",
+          "x": 56.8,
+          "y": 321.4,
+          "angle": -0.015
+        },
+        {
+          "kind": "bumper",
+          "x": 144.6,
+          "y": 320.3,
+          "angle": 0.112
+        }
+      ]
+    },
+    "budget": 120,
+    "rating": 1280,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_33",
+    "owner": "keepmaster_33",
+    "isAi": true,
+    "layout": {
+      "seed": 14384,
+      "gem": {
+        "x": 176.7,
+        "y": 74.9
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 48.9,
+          "y": 192.6,
+          "angle": 0.012
+        },
+        {
+          "kind": "wall",
+          "x": 151.8,
+          "y": 186.2,
+          "angle": -0.022
+        },
+        {
+          "kind": "wall",
+          "x": 241.9,
+          "y": 184.9,
+          "angle": 0.063
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 189.9,
+          "angle": 0.015
+        },
+        {
+          "kind": "bastion",
+          "x": 43.2,
+          "y": 256.6,
+          "angle": -0.103
+        },
+        {
+          "kind": "wall",
+          "x": 157.9,
+          "y": 258.7,
+          "angle": 0.008
+        },
+        {
+          "kind": "bumper",
+          "x": 244.7,
+          "y": 254.2,
+          "angle": 0.022
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 250.7,
+          "angle": -0.02
+        },
+        {
+          "kind": "bumper",
+          "x": 39.2,
+          "y": 317.4,
+          "angle": 0.051
+        },
+        {
+          "kind": "wall",
+          "x": 159.3,
+          "y": 310.9,
+          "angle": -0.025
+        },
+        {
+          "kind": "bumper",
+          "x": 233.9,
+          "y": 322.6,
+          "angle": 0.076
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 319.3,
+          "angle": 0.046
+        }
+      ]
+    },
+    "budget": 120,
+    "rating": 1292,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_34",
+    "owner": "keepmaster_34",
+    "isAi": true,
+    "layout": {
+      "seed": 14521,
+      "gem": {
+        "x": 166,
+        "y": 96
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 57.4,
+          "y": 193.3,
+          "angle": -0.086
+        },
+        {
+          "kind": "flipper",
+          "x": 151.2,
+          "y": 191.8,
+          "angle": 0.127
+        },
+        {
+          "kind": "wall",
+          "x": 252.2,
+          "y": 194.4,
+          "angle": 0.018
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 185.7,
+          "angle": 0.029
+        },
+        {
+          "kind": "decoy",
+          "x": 50.4,
+          "y": 251.1,
+          "angle": -0.099
+        },
+        {
+          "kind": "flipper",
+          "x": 147,
+          "y": 255.2,
+          "angle": 0.044
+        },
+        {
+          "kind": "wall",
+          "x": 250.4,
+          "y": 256.3,
+          "angle": 0.038
+        },
+        {
+          "kind": "flipper",
+          "x": 302,
+          "y": 255.4,
+          "angle": -0.126
+        },
+        {
+          "kind": "wall",
+          "x": 62.8,
+          "y": 312.2,
+          "angle": 0.049
+        },
+        {
+          "kind": "wall",
+          "x": 156.4,
+          "y": 311.1,
+          "angle": 0.031
+        }
+      ]
+    },
+    "budget": 124,
+    "rating": 1304,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_35",
+    "owner": "keepmaster_35",
+    "isAi": true,
+    "layout": {
+      "seed": 14658,
+      "gem": {
+        "x": 181.7,
+        "y": 83.9
+      },
+      "pieces": [
+        {
+          "kind": "tnt",
+          "x": 33.6,
+          "y": 192.7,
+          "angle": 0.129
+        },
+        {
+          "kind": "tnt",
+          "x": 127.8,
+          "y": 186.5,
+          "angle": -0.029
+        },
+        {
+          "kind": "wall",
+          "x": 254.9,
+          "y": 186.2,
+          "angle": -0.007
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 195.5,
+          "angle": 0.062
+        },
+        {
+          "kind": "bastion",
+          "x": 43.4,
+          "y": 254.6,
+          "angle": -0.1
+        },
+        {
+          "kind": "wall",
+          "x": 157.5,
+          "y": 249.7,
+          "angle": 0.03
+        },
+        {
+          "kind": "tnt",
+          "x": 231.4,
+          "y": 256.1,
+          "angle": -0.003
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 255,
+          "angle": 0.053
+        },
+        {
+          "kind": "tnt",
+          "x": 36.5,
+          "y": 311.6,
+          "angle": 0.141
+        },
+        {
+          "kind": "wall",
+          "x": 148.5,
+          "y": 321,
+          "angle": 0.006
+        }
+      ]
+    },
+    "budget": 124,
+    "rating": 1316,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_36",
+    "owner": "keepmaster_36",
+    "isAi": true,
+    "layout": {
+      "seed": 14795,
+      "gem": {
+        "x": 161.1,
+        "y": 104.5
+      },
+      "pieces": [
+        {
+          "kind": "bumper",
+          "x": 43.4,
+          "y": 193.1,
+          "angle": -0.104
+        },
+        {
+          "kind": "bumper",
+          "x": 146.1,
+          "y": 186.2,
+          "angle": 0.101
+        },
+        {
+          "kind": "bumper",
+          "x": 231.1,
+          "y": 193.5,
+          "angle": 0.129
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 191.1,
+          "angle": 0.065
+        },
+        {
+          "kind": "wall",
+          "x": 50,
+          "y": 254.5,
+          "angle": 0.014
+        },
+        {
+          "kind": "bumper",
+          "x": 142,
+          "y": 259.1,
+          "angle": 0.002
+        },
+        {
+          "kind": "wall",
+          "x": 255.3,
+          "y": 256.4,
+          "angle": -0.041
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 250.6,
+          "angle": -0.061
+        },
+        {
+          "kind": "wall",
+          "x": 55.2,
+          "y": 320.2,
+          "angle": 0.06
+        },
+        {
+          "kind": "bumper",
+          "x": 141.2,
+          "y": 315.1,
+          "angle": -0.078
+        },
+        {
+          "kind": "wall",
+          "x": 254,
+          "y": 320.9,
+          "angle": -0.073
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 315.2,
+          "angle": -0.086
+        }
+      ]
+    },
+    "budget": 124,
+    "rating": 1329,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_37",
+    "owner": "keepmaster_37",
+    "isAi": true,
+    "layout": {
+      "seed": 14932,
+      "gem": {
+        "x": 165.9,
+        "y": 100.1
+      },
+      "pieces": [
+        {
+          "kind": "portcullis",
+          "x": 60.3,
+          "y": 187.6,
+          "angle": 0.045
+        },
+        {
+          "kind": "bastion",
+          "x": 140.3,
+          "y": 193.3,
+          "angle": 0.128
+        },
+        {
+          "kind": "bastion",
+          "x": 241.6,
+          "y": 192.4,
+          "angle": 0.008
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 193.3,
+          "angle": -0.068
+        },
+        {
+          "kind": "wall",
+          "x": 52.8,
+          "y": 250.3,
+          "angle": 0.052
+        },
+        {
+          "kind": "bumper",
+          "x": 149.6,
+          "y": 258.5,
+          "angle": 0.04
+        },
+        {
+          "kind": "wall",
+          "x": 241,
+          "y": 249,
+          "angle": 0.009
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 255.6,
+          "angle": -0.046
+        },
+        {
+          "kind": "wall",
+          "x": 49.4,
+          "y": 318.5,
+          "angle": 0.074
+        },
+        {
+          "kind": "bumper",
+          "x": 136.8,
+          "y": 322.6,
+          "angle": -0.003
+        },
+        {
+          "kind": "wall",
+          "x": 247.1,
+          "y": 313,
+          "angle": 0.03
+        }
+      ]
+    },
+    "budget": 124,
+    "rating": 1341,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_38",
+    "owner": "keepmaster_38",
+    "isAi": true,
+    "layout": {
+      "seed": 15069,
+      "gem": {
+        "x": 169.6,
+        "y": 95.8
+      },
+      "pieces": [
+        {
+          "kind": "pivot",
+          "x": 62.1,
+          "y": 193.1,
+          "angle": 0.064
+        },
+        {
+          "kind": "pivot",
+          "x": 156.2,
+          "y": 186.8,
+          "angle": -0.064
+        },
+        {
+          "kind": "pivot",
+          "x": 250.7,
+          "y": 184.5,
+          "angle": -0.101
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 194.1,
+          "angle": -0.001
+        },
+        {
+          "kind": "wall",
+          "x": 54.6,
+          "y": 258.8,
+          "angle": -0.058
+        },
+        {
+          "kind": "pivot",
+          "x": 164.7,
+          "y": 252.2,
+          "angle": 0.012
+        },
+        {
+          "kind": "wall",
+          "x": 253.4,
+          "y": 250.2,
+          "angle": 0.019
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 254.4,
+          "angle": 0.001
+        },
+        {
+          "kind": "wall",
+          "x": 55.2,
+          "y": 320.4,
+          "angle": -0.037
+        },
+        {
+          "kind": "pivot",
+          "x": 154.6,
+          "y": 318,
+          "angle": -0.1
+        },
+        {
+          "kind": "wall",
+          "x": 241.9,
+          "y": 312.7,
+          "angle": -0.051
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 314.5,
+          "angle": -0.053
+        }
+      ]
+    },
+    "budget": 128,
+    "rating": 1353,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_39",
+    "owner": "keepmaster_39",
+    "isAi": true,
+    "layout": {
+      "seed": 15206,
+      "gem": {
+        "x": 173.9,
+        "y": 101.6
+      },
+      "pieces": [
+        {
+          "kind": "decoy",
+          "x": 46.2,
+          "y": 187.2,
+          "angle": -0.043
+        },
+        {
+          "kind": "wall",
+          "x": 148.8,
+          "y": 194,
+          "angle": 0.024
+        },
+        {
+          "kind": "wall",
+          "x": 240.1,
+          "y": 188.4,
+          "angle": 0.069
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 184.9,
+          "angle": 0.074
+        },
+        {
+          "kind": "flipper",
+          "x": 54.5,
+          "y": 233.6,
+          "angle": 0.016
+        },
+        {
+          "kind": "wall",
+          "x": 159.5,
+          "y": 240,
+          "angle": 0.004
+        },
+        {
+          "kind": "decoy",
+          "x": 243.2,
+          "y": 238.2,
+          "angle": -0.046
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 234.4,
+          "angle": -0.036
+        },
+        {
+          "kind": "decoy",
+          "x": 48,
+          "y": 290.3,
+          "angle": -0.055
+        },
+        {
+          "kind": "wall",
+          "x": 145,
+          "y": 289.4,
+          "angle": 0.031
+        },
+        {
+          "kind": "decoy",
+          "x": 234.4,
+          "y": 279.5,
+          "angle": 0.08
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 280.1,
+          "angle": -0.058
+        },
+        {
+          "kind": "decoy",
+          "x": 41.7,
+          "y": 335.3,
+          "angle": 0.001
+        }
+      ]
+    },
+    "budget": 128,
+    "rating": 1365,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_40",
+    "owner": "keepmaster_40",
+    "isAi": true,
+    "layout": {
+      "seed": 15343,
+      "gem": {
+        "x": 184.6,
+        "y": 79.3
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 48,
+          "y": 188.5,
+          "angle": -0.03
+        },
+        {
+          "kind": "bastion",
+          "x": 145.6,
+          "y": 185.9,
+          "angle": -0.143
+        },
+        {
+          "kind": "flipper",
+          "x": 245,
+          "y": 188.8,
+          "angle": 0.051
+        },
+        {
+          "kind": "tnt",
+          "x": 321,
+          "y": 193.9,
+          "angle": -0.021
+        },
+        {
+          "kind": "bumper",
+          "x": 49.8,
+          "y": 247.7,
+          "angle": 0.092
+        },
+        {
+          "kind": "pivot",
+          "x": 155.2,
+          "y": 257.5,
+          "angle": 0.135
+        },
+        {
+          "kind": "wall",
+          "x": 251.1,
+          "y": 258.5,
+          "angle": -0.051
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 256.3,
+          "angle": 0.142
+        },
+        {
+          "kind": "wall",
+          "x": 59.7,
+          "y": 317.6,
+          "angle": 0.006
+        },
+        {
+          "kind": "bumper",
+          "x": 134.6,
+          "y": 312,
+          "angle": -0.054
+        },
+        {
+          "kind": "wall",
+          "x": 245.2,
+          "y": 321.6,
+          "angle": 0.001
+        }
+      ]
+    },
+    "budget": 128,
+    "rating": 1378,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_41",
+    "owner": "keepmaster_41",
+    "isAi": true,
+    "layout": {
+      "seed": 15480,
+      "gem": {
+        "x": 182.4,
+        "y": 96.2
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 54.7,
+          "y": 190.7,
+          "angle": -0.027
+        },
+        {
+          "kind": "wall",
+          "x": 153,
+          "y": 194.3,
+          "angle": 0.004
+        },
+        {
+          "kind": "wall",
+          "x": 251,
+          "y": 187,
+          "angle": 0.037
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 191.2,
+          "angle": -0.046
+        },
+        {
+          "kind": "bastion",
+          "x": 51.7,
+          "y": 233.1,
+          "angle": -0.016
+        },
+        {
+          "kind": "wall",
+          "x": 146.7,
+          "y": 240.8,
+          "angle": 0.059
+        },
+        {
+          "kind": "bumper",
+          "x": 237.8,
+          "y": 242.2,
+          "angle": -0.012
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 239.5,
+          "angle": -0.038
+        },
+        {
+          "kind": "bumper",
+          "x": 45.6,
+          "y": 288.7,
+          "angle": 0.014
+        },
+        {
+          "kind": "wall",
+          "x": 154.5,
+          "y": 279.1,
+          "angle": 0.025
+        },
+        {
+          "kind": "bumper",
+          "x": 239.6,
+          "y": 288.1,
+          "angle": 0.088
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 281.9,
+          "angle": 0.072
+        },
+        {
+          "kind": "bumper",
+          "x": 48.6,
+          "y": 326.7,
+          "angle": 0.1
+        }
+      ]
+    },
+    "budget": 128,
+    "rating": 1390,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_42",
+    "owner": "keepmaster_42",
+    "isAi": true,
+    "layout": {
+      "seed": 15617,
+      "gem": {
+        "x": 151.3,
+        "y": 94.4
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 53.6,
+          "y": 188.6,
+          "angle": -0.1
+        },
+        {
+          "kind": "flipper",
+          "x": 154.4,
+          "y": 193.1,
+          "angle": -0.126
+        },
+        {
+          "kind": "wall",
+          "x": 251.9,
+          "y": 191.1,
+          "angle": 0.011
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 192.7,
+          "angle": -0.061
+        },
+        {
+          "kind": "decoy",
+          "x": 41.5,
+          "y": 255.1,
+          "angle": 0.024
+        },
+        {
+          "kind": "flipper",
+          "x": 152.9,
+          "y": 247.8,
+          "angle": 0.026
+        },
+        {
+          "kind": "wall",
+          "x": 252.6,
+          "y": 255.9,
+          "angle": -0.074
+        },
+        {
+          "kind": "flipper",
+          "x": 302,
+          "y": 250.1,
+          "angle": -0.079
+        },
+        {
+          "kind": "wall",
+          "x": 54.6,
+          "y": 315.2,
+          "angle": -0.047
+        },
+        {
+          "kind": "flipper",
+          "x": 148.9,
+          "y": 313.3,
+          "angle": -0.058
+        }
+      ]
+    },
+    "budget": 132,
+    "rating": 1402,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_43",
+    "owner": "keepmaster_43",
+    "isAi": true,
+    "layout": {
+      "seed": 15754,
+      "gem": {
+        "x": 159.1,
+        "y": 103.5
+      },
+      "pieces": [
+        {
+          "kind": "tnt",
+          "x": 32.1,
+          "y": 194.1,
+          "angle": 0.106
+        },
+        {
+          "kind": "tnt",
+          "x": 137.9,
+          "y": 184.3,
+          "angle": 0.087
+        },
+        {
+          "kind": "wall",
+          "x": 249.5,
+          "y": 195.5,
+          "angle": -0.012
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 193.2,
+          "angle": 0.064
+        },
+        {
+          "kind": "bastion",
+          "x": 43.9,
+          "y": 258.8,
+          "angle": -0.08
+        },
+        {
+          "kind": "wall",
+          "x": 155.6,
+          "y": 247.5,
+          "angle": -0.039
+        },
+        {
+          "kind": "tnt",
+          "x": 234.4,
+          "y": 255,
+          "angle": -0.071
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 257.5,
+          "angle": 0.027
+        },
+        {
+          "kind": "tnt",
+          "x": 46.6,
+          "y": 318.2,
+          "angle": -0.08
+        },
+        {
+          "kind": "wall",
+          "x": 156.3,
+          "y": 321.4,
+          "angle": -0.042
+        },
+        {
+          "kind": "wall",
+          "x": 253.2,
+          "y": 317.4,
+          "angle": 0.022
+        }
+      ]
+    },
+    "budget": 132,
+    "rating": 1414,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_44",
+    "owner": "keepmaster_44",
+    "isAi": true,
+    "layout": {
+      "seed": 15891,
+      "gem": {
+        "x": 169.5,
+        "y": 90.4
+      },
+      "pieces": [
+        {
+          "kind": "bumper",
+          "x": 42.5,
+          "y": 192.4,
+          "angle": 0.052
+        },
+        {
+          "kind": "bumper",
+          "x": 137.3,
+          "y": 188.8,
+          "angle": 0.089
+        },
+        {
+          "kind": "bumper",
+          "x": 235.3,
+          "y": 184.8,
+          "angle": -0.066
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 192.6,
+          "angle": -0.058
+        },
+        {
+          "kind": "wall",
+          "x": 59.3,
+          "y": 232.8,
+          "angle": 0.055
+        },
+        {
+          "kind": "bumper",
+          "x": 135.2,
+          "y": 242.2,
+          "angle": 0.029
+        },
+        {
+          "kind": "wall",
+          "x": 241.1,
+          "y": 237.3,
+          "angle": -0.019
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 240.2,
+          "angle": -0.041
+        },
+        {
+          "kind": "wall",
+          "x": 63.1,
+          "y": 285.9,
+          "angle": -0.033
+        },
+        {
+          "kind": "bumper",
+          "x": 144,
+          "y": 280.4,
+          "angle": -0.102
+        },
+        {
+          "kind": "wall",
+          "x": 253.4,
+          "y": 285.5,
+          "angle": -0.017
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 290.3,
+          "angle": -0.131
+        },
+        {
+          "kind": "wall",
+          "x": 52.5,
+          "y": 335.6,
+          "angle": -0.043
+        }
+      ]
+    },
+    "budget": 132,
+    "rating": 1427,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_45",
+    "owner": "keepmaster_45",
+    "isAi": true,
+    "layout": {
+      "seed": 16028,
+      "gem": {
+        "x": 181.5,
+        "y": 95.9
+      },
+      "pieces": [
+        {
+          "kind": "portcullis",
+          "x": 47.1,
+          "y": 184.5,
+          "angle": -0.047
+        },
+        {
+          "kind": "bastion",
+          "x": 138.4,
+          "y": 184.1,
+          "angle": 0.118
+        },
+        {
+          "kind": "bastion",
+          "x": 238.3,
+          "y": 185.1,
+          "angle": 0.072
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 190.1,
+          "angle": 0.003
+        },
+        {
+          "kind": "wall",
+          "x": 50.3,
+          "y": 251.1,
+          "angle": 0.021
+        },
+        {
+          "kind": "bumper",
+          "x": 140.1,
+          "y": 254.7,
+          "angle": -0.049
+        },
+        {
+          "kind": "wall",
+          "x": 253.7,
+          "y": 251.1,
+          "angle": -0.07
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 247.8,
+          "angle": 0.042
+        },
+        {
+          "kind": "wall",
+          "x": 60,
+          "y": 314.7,
+          "angle": -0.006
+        },
+        {
+          "kind": "bumper",
+          "x": 138.7,
+          "y": 310.9,
+          "angle": -0.089
+        },
+        {
+          "kind": "wall",
+          "x": 241.3,
+          "y": 322,
+          "angle": -0.062
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 317.1,
+          "angle": -0.144
+        }
+      ]
+    },
+    "budget": 132,
+    "rating": 1439,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_46",
+    "owner": "keepmaster_46",
+    "isAi": true,
+    "layout": {
+      "seed": 16165,
+      "gem": {
+        "x": 162.2,
+        "y": 81.1
+      },
+      "pieces": [
+        {
+          "kind": "pivot",
+          "x": 54.4,
+          "y": 184.2,
+          "angle": 0.049
+        },
+        {
+          "kind": "pivot",
+          "x": 161.3,
+          "y": 187.4,
+          "angle": 0.107
+        },
+        {
+          "kind": "pivot",
+          "x": 260.6,
+          "y": 187.4,
+          "angle": -0.125
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 192.8,
+          "angle": -0.032
+        },
+        {
+          "kind": "wall",
+          "x": 58,
+          "y": 239.6,
+          "angle": 0.057
+        },
+        {
+          "kind": "pivot",
+          "x": 157.3,
+          "y": 242.5,
+          "angle": -0.072
+        },
+        {
+          "kind": "wall",
+          "x": 252.9,
+          "y": 236.2,
+          "angle": 0.074
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 242.4,
+          "angle": 0.094
+        },
+        {
+          "kind": "wall",
+          "x": 51.4,
+          "y": 288.6,
+          "angle": 0.01
+        },
+        {
+          "kind": "pivot",
+          "x": 163.1,
+          "y": 286.1,
+          "angle": -0.132
+        },
+        {
+          "kind": "wall",
+          "x": 243.9,
+          "y": 283.2,
+          "angle": 0.039
+        },
+        {
+          "kind": "pivot",
+          "x": 299,
+          "y": 280.2,
+          "angle": 0.109
+        },
+        {
+          "kind": "wall",
+          "x": 57,
+          "y": 329.5,
+          "angle": -0.027
+        }
+      ]
+    },
+    "budget": 136,
+    "rating": 1451,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_47",
+    "owner": "keepmaster_47",
+    "isAi": true,
+    "layout": {
+      "seed": 16302,
+      "gem": {
+        "x": 157.2,
+        "y": 84.5
+      },
+      "pieces": [
+        {
+          "kind": "decoy",
+          "x": 44,
+          "y": 185.6,
+          "angle": 0.011
+        },
+        {
+          "kind": "wall",
+          "x": 158.7,
+          "y": 186.8,
+          "angle": -0.005
+        },
+        {
+          "kind": "wall",
+          "x": 247.6,
+          "y": 195.9,
+          "angle": -0.065
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 191.9,
+          "angle": -0.063
+        },
+        {
+          "kind": "flipper",
+          "x": 54.2,
+          "y": 234.6,
+          "angle": -0.015
+        },
+        {
+          "kind": "wall",
+          "x": 150.7,
+          "y": 236.3,
+          "angle": -0.054
+        },
+        {
+          "kind": "decoy",
+          "x": 235.7,
+          "y": 234,
+          "angle": 0.055
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 232.5,
+          "angle": -0.028
+        },
+        {
+          "kind": "decoy",
+          "x": 39,
+          "y": 279.2,
+          "angle": -0.005
+        },
+        {
+          "kind": "wall",
+          "x": 145.5,
+          "y": 288.3,
+          "angle": -0.048
+        },
+        {
+          "kind": "decoy",
+          "x": 234.7,
+          "y": 289.7,
+          "angle": 0.126
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 290.6,
+          "angle": -0.016
+        },
+        {
+          "kind": "decoy",
+          "x": 45.4,
+          "y": 328.8,
+          "angle": -0.084
+        },
+        {
+          "kind": "wall",
+          "x": 155.8,
+          "y": 329,
+          "angle": 0.064
+        }
+      ]
+    },
+    "budget": 136,
+    "rating": 1463,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_48",
+    "owner": "keepmaster_48",
+    "isAi": true,
+    "layout": {
+      "seed": 16439,
+      "gem": {
+        "x": 178.7,
+        "y": 99.6
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 58.8,
+          "y": 195.7,
+          "angle": -0.053
+        },
+        {
+          "kind": "bastion",
+          "x": 140.2,
+          "y": 184.7,
+          "angle": -0.052
+        },
+        {
+          "kind": "flipper",
+          "x": 244.4,
+          "y": 190.4,
+          "angle": 0.124
+        },
+        {
+          "kind": "tnt",
+          "x": 321,
+          "y": 187.5,
+          "angle": 0.115
+        },
+        {
+          "kind": "bumper",
+          "x": 43.5,
+          "y": 256,
+          "angle": -0.002
+        },
+        {
+          "kind": "pivot",
+          "x": 151.6,
+          "y": 250,
+          "angle": 0.135
+        },
+        {
+          "kind": "wall",
+          "x": 248,
+          "y": 256.3,
+          "angle": 0.022
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 247.5,
+          "angle": 0.05
+        },
+        {
+          "kind": "wall",
+          "x": 49.3,
+          "y": 322.6,
+          "angle": 0.014
+        },
+        {
+          "kind": "bumper",
+          "x": 148.2,
+          "y": 316.6,
+          "angle": -0.001
+        },
+        {
+          "kind": "wall",
+          "x": 240.6,
+          "y": 318,
+          "angle": 0.054
+        },
+        {
+          "kind": "bumper",
+          "x": 314,
+          "y": 312.7,
+          "angle": -0.079
+        }
+      ]
+    },
+    "budget": 136,
+    "rating": 1476,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_49",
+    "owner": "keepmaster_49",
+    "isAi": true,
+    "layout": {
+      "seed": 16576,
+      "gem": {
+        "x": 182.6,
+        "y": 86.5
+      },
+      "pieces": [
+        {
+          "kind": "wall",
+          "x": 52.7,
+          "y": 187.3,
+          "angle": -0.072
+        },
+        {
+          "kind": "wall",
+          "x": 157.7,
+          "y": 187.1,
+          "angle": -0.067
+        },
+        {
+          "kind": "wall",
+          "x": 242.3,
+          "y": 194.8,
+          "angle": -0.07
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 192.6,
+          "angle": -0.037
+        },
+        {
+          "kind": "bastion",
+          "x": 48,
+          "y": 237.9,
+          "angle": 0.064
+        },
+        {
+          "kind": "wall",
+          "x": 156.2,
+          "y": 235.6,
+          "angle": -0.067
+        },
+        {
+          "kind": "bumper",
+          "x": 232.9,
+          "y": 240.6,
+          "angle": -0.138
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 241.5,
+          "angle": 0.008
+        },
+        {
+          "kind": "bumper",
+          "x": 47,
+          "y": 283.7,
+          "angle": 0.024
+        },
+        {
+          "kind": "wall",
+          "x": 154.2,
+          "y": 281.7,
+          "angle": 0.063
+        },
+        {
+          "kind": "bumper",
+          "x": 232.8,
+          "y": 285.7,
+          "angle": 0
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 282,
+          "angle": -0.065
+        },
+        {
+          "kind": "bumper",
+          "x": 43.2,
+          "y": 328.4,
+          "angle": -0.06
+        },
+        {
+          "kind": "wall",
+          "x": 157.7,
+          "y": 337.4,
+          "angle": 0.069
+        }
+      ]
+    },
+    "budget": 136,
+    "rating": 1488,
+    "shielded": false,
+    "rookie": false
+  },
+  {
+    "id": "seed_50",
+    "owner": "keepmaster_50",
+    "isAi": true,
+    "layout": {
+      "seed": 16713,
+      "gem": {
+        "x": 152.2,
+        "y": 75.1
+      },
+      "pieces": [
+        {
+          "kind": "flipper",
+          "x": 51.4,
+          "y": 186.6,
+          "angle": 0.087
+        },
+        {
+          "kind": "flipper",
+          "x": 159,
+          "y": 189.9,
+          "angle": 0.056
+        },
+        {
+          "kind": "wall",
+          "x": 241.9,
+          "y": 194.7,
+          "angle": -0.026
+        },
+        {
+          "kind": "wall",
+          "x": 304,
+          "y": 195,
+          "angle": -0.06
+        },
+        {
+          "kind": "decoy",
+          "x": 42.1,
+          "y": 252.9,
+          "angle": -0.131
+        },
+        {
+          "kind": "flipper",
+          "x": 155.1,
+          "y": 250.4,
+          "angle": -0.006
+        },
+        {
+          "kind": "wall",
+          "x": 246.4,
+          "y": 259.2,
+          "angle": 0.049
+        },
+        {
+          "kind": "flipper",
+          "x": 302,
+          "y": 253.1,
+          "angle": -0.052
+        },
+        {
+          "kind": "wall",
+          "x": 51,
+          "y": 320.1,
+          "angle": 0.068
+        },
+        {
+          "kind": "flipper",
+          "x": 159.2,
+          "y": 316.6,
+          "angle": -0.011
+        },
+        {
+          "kind": "wall",
+          "x": 245,
+          "y": 322.1,
+          "angle": 0.006
+        }
+      ]
+    },
+    "budget": 140,
+    "rating": 1500,
+    "shielded": false,
+    "rookie": false
+  }
+]

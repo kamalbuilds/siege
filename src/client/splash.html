@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Fredoka:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="splash.css" />
+    <title>SIEGE</title>
+  </head>
+  <body>
+    <div class="card">
+      <div class="frame">
+        <div class="topline">
+          <span class="brand">SIEGE</span>
+          <span class="ticker" id="ticker">the keeps are waking</span>
+        </div>
+
+        <div class="diorama">
+          <!-- hand-drawn mini-keep silhouette (inline SVG, no emoji) -->
+          <svg viewBox="0 0 300 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <rect x="0" y="118" width="300" height="32" fill="#3b5a47" />
+            <g fill="#8a8377" stroke="#2b2233" stroke-width="2">
+              <rect x="70" y="70" width="160" height="52" />
+              <rect x="58" y="52" width="24" height="70" />
+              <rect x="218" y="52" width="24" height="70" />
+              <rect x="140" y="40" width="20" height="82" />
+            </g>
+            <g fill="#5c574e">
+              <rect x="58" y="46" width="6" height="8" /><rect x="70" y="46" width="6" height="8" />
+              <rect x="218" y="46" width="6" height="8" /><rect x="230" y="46" width="6" height="8" />
+            </g>
+            <polygon points="150,20 158,40 142,40" fill="#e0a83b" stroke="#2b2233" stroke-width="1.5" />
+            <polygon points="150,86 168,100 150,114 132,100" fill="#b267e6" stroke="#2b2233" stroke-width="2" />
+            <polygon points="150,93 159,100 150,107 141,100" fill="#e9c3ff" />
+          </svg>
+        </div>
+
+        <p class="teaser" id="teaser">Reading your keep&hellip;</p>
+
+        <button class="cta" id="cta">
+          <svg class="sword" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <polygon points="12,1 9,15 15,15" fill="#f2e9d5" stroke="#2b2233" stroke-width="1" />
+            <rect x="6" y="14" width="12" height="3" fill="#6b4a2b" />
+            <rect x="11" y="16" width="2" height="6" fill="#4c331d" />
+          </svg>
+          <span id="cta-label">TAP TO RAID</span>
+        </button>
+      </div>
+    </div>
+    <script type="module" src="splash.ts" defer></script>
+  </body>
+</html>

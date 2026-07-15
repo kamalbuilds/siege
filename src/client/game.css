@@ -1,0 +1,21 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #4c331d; /* wood letterbox fill (spec §2.1/§10.3) */
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+}
+
+#game-root {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-root canvas {
+  display: block;
+}
