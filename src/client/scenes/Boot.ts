@@ -16,10 +16,11 @@ export class Boot extends Phaser.Scene {
     super("Boot");
   }
 
-  /** Load rich art (bg, logo, piece sheet). Procedural atlas still built in create(). */
+  /** Load rich art (bg, logo, freeform piece sheet). Splash keeps logo/bg. */
   preload(): void {
     this.load.image("art-bg", "assets/bg.jpg");
     this.load.image("art-logo", "assets/logo.png");
+    // Freeform 720×720 product photo — not a spritesheet grid. ROIs cropped in buildTextures.
     this.load.image("art-pieces", "assets/art/pieces-sheet.png");
   }
 

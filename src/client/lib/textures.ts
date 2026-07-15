@@ -1,15 +1,45 @@
 /**
- * SIEGE — procedural "Tabletop Keep" texture atlas (spec §10). Everything is
- * drawn with the Phaser Graphics API and baked to textures once at Boot: no
- * downloaded assets, no emoji glyphs. Hand-painted diorama look = layered base
- * fill + AO edge + top highlight + painted noise + warm ink outline.
+ * SIEGE — procedural "Tabletop Keep" texture atlas (spec §10) plus optional
+ * rich piece art cropped from the freeform product-photo sheet (art-pieces).
+ *
+ * Procedural bakes always run first (fallback). When `art-pieces` is loaded,
+ * applyRichPieceArt() samples fixed ROIs of the sheet into canvas textures
+ * that replace the procedural keys so PIECE_TEX / tex-gem / tex-stone stay stable.
  */
 import * as Phaser from "phaser";
 import { COLORS } from "./palette";
-import { PIECE_SHAPE, GEM_RADIUS, PROJECTILE_RADIUS } from "./pieces";
+import { PIECE_SHAPE, GEM_RADIUS, PROJECTILE_RADIUS, pieceBounds } from "./pieces";
 import { WORLD_W, WORLD_H } from "../../shared/constants";
+import type { PieceKind } from "../../shared/types";
 
 type G = Phaser.GameObjects.Graphics;
+
+/** Fraction ROI on pieces-sheet.png (top-left origin, 0..1 of sheet w/h). */
+export type SheetRoi = { x: number; y: number; w: number; h: number };
+
+/**
+ * Regions of interest on `public/assets/art/pieces-sheet.png` (720×720 freeform
+ * tabletop product photo — not a uniform grid). Layout on wood grain:
+ *
+ *   Row 0: gem crystal | stone projectile | brick wall cube | bastion tower
+ *   Row 1: tnt keg     | flipper paddle   | portcullis gate | bumper
+ *
+ * pivot reuses the flipper paddle. decoy reuses the gem ROI (desaturated so the
+ * real gem's glow tell remains unique). wall uses the brick cube stretched to
+ * the thin rect shape; bastion uses the crenellated tower.
+ */
+export const PIECE_SHEET_ROI: Record<PieceKind | "gem" | "stone", SheetRoi> = {
+  gem: { x: 0.02, y: 0.08, w: 0.24, h: 0.40 },
+  stone: { x: 0.26, y: 0.16, w: 0.22, h: 0.30 },
+  wall: { x: 0.46, y: 0.10, w: 0.26, h: 0.38 },
+  bastion: { x: 0.70, y: 0.08, w: 0.28, h: 0.42 },
+  tnt: { x: 0.02, y: 0.48, w: 0.24, h: 0.36 },
+  flipper: { x: 0.26, y: 0.50, w: 0.26, h: 0.32 },
+  pivot: { x: 0.26, y: 0.50, w: 0.26, h: 0.32 },
+  portcullis: { x: 0.50, y: 0.46, w: 0.24, h: 0.36 },
+  bumper: { x: 0.72, y: 0.48, w: 0.26, h: 0.36 },
+  decoy: { x: 0.02, y: 0.08, w: 0.24, h: 0.40 },
+};
 
 /** mix two 0xRRGGBB colors, t=0 → a, t=1 → b */
 function mix(a: number, b: number, t: number): number {
@@ -52,13 +82,7 @@ function hexPoints(cx: number, cy: number, r: number): Phaser.Math.Vector2[] {
   return pts;
 }
 
-function paintedRect(
-  g: G,
-  w: number,
-  h: number,
-  base: number,
-  radius: number
-): void {
+function paintedRect(g: G, w: number, h: number, base: number, radius: number): void {
   const hi = mix(base, 0xffffff, 0.28);
   const lo = mix(base, COLORS.ink, 0.4);
   // AO edge
@@ -74,6 +98,86 @@ function paintedRect(
   // ink outline
   g.lineStyle(1.5, COLORS.ink, 0.85);
   g.strokeRoundedRect(1, 1, w - 2, h - 2, radius);
+}
+
+type SheetSource = CanvasImageSource & { width: number; height: number };
+
+function sheetSource(scene: Phaser.Scene, key: string): SheetSource | null {
+  if (!scene.textures.exists(key)) return null;
+  const img = scene.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+  if (!img || !("width" in img) || !(img as HTMLImageElement).width) return null;
+  return img as SheetSource;
+}
+
+/**
+ * Sample a fractional ROI of the loaded sheet into a canvas texture of size outW×outH.
+ * Replaces any existing texture under `destKey` (procedural bake first, then rich).
+ */
+function cropRoiToTexture(
+  scene: Phaser.Scene,
+  destKey: string,
+  src: SheetSource,
+  roi: SheetRoi,
+  outW: number,
+  outH: number,
+  post?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+): boolean {
+  const sx = Math.floor(roi.x * src.width);
+  const sy = Math.floor(roi.y * src.height);
+  const sw = Math.max(1, Math.floor(roi.w * src.width));
+  const sh = Math.max(1, Math.floor(roi.h * src.height));
+  const w = Math.max(1, Math.ceil(outW));
+  const h = Math.max(1, Math.ceil(outH));
+
+  if (scene.textures.exists(destKey)) {
+    scene.textures.remove(destKey);
+  }
+
+  const canvasTex = scene.textures.createCanvas(destKey, w, h);
+  if (!canvasTex) return false;
+  const ctx = canvasTex.getContext();
+  ctx.clearRect(0, 0, w, h);
+  // Smooth scale from photo region → piece display size
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
+  if (post) post(ctx, w, h);
+  canvasTex.refresh();
+  return true;
+}
+
+/**
+ * When art-pieces is present, replace procedural piece/gem/stone textures with
+ * ROI crops sized to PIECE_SHAPE (and gem/stone radii) so Matter bodies still match.
+ */
+export function applyRichPieceArt(scene: Phaser.Scene): void {
+  const src = sheetSource(scene, "art-pieces");
+  if (!src) return;
+
+  const kinds = Object.keys(PIECE_SHAPE) as PieceKind[];
+  for (const kind of kinds) {
+    const roi = PIECE_SHEET_ROI[kind];
+    const b = pieceBounds(kind);
+    // TNT fuse padding matches procedural bake height so tray scale stays consistent
+    const outH = kind === "tnt" ? b.h + 6 : b.h;
+    const post =
+      kind === "decoy"
+        ? (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+            // Mute glow tell: dark wash so real gem stays the bright one (spec §3.2)
+            ctx.globalCompositeOperation = "source-atop";
+            ctx.fillStyle = "rgba(36, 28, 48, 0.48)";
+            ctx.fillRect(0, 0, w, h);
+            ctx.globalCompositeOperation = "source-over";
+          }
+        : undefined;
+    cropRoiToTexture(scene, `tex-${kind}`, src, roi, b.w, outH, post);
+  }
+
+  // Gem + stone projectile (not PieceKind, but on the same sheet)
+  const gd = GEM_RADIUS * 2 + 16;
+  cropRoiToTexture(scene, "tex-gem", src, PIECE_SHEET_ROI.gem, gd, gd);
+  const sd = PROJECTILE_RADIUS * 2 + 4;
+  cropRoiToTexture(scene, "tex-stone", src, PIECE_SHEET_ROI.stone, sd, sd);
 }
 
 /** Build the whole atlas. Safe to call from multiple scenes (idempotent). */
@@ -115,7 +219,7 @@ export function buildTextures(scene: Phaser.Scene): void {
     g.strokeRect(1, 1, 318, 118);
   });
 
-  // ---- pieces ----
+  // ---- pieces (procedural fallback) ----
   const wall = PIECE_SHAPE.wall;
   bake(scene, "tex-wall", wall.w, wall.h, (g) => paintedRect(g, wall.w, wall.h, COLORS.stoneGrey, 3));
 
@@ -129,7 +233,9 @@ export function buildTextures(scene: Phaser.Scene): void {
   });
 
   const piv = PIECE_SHAPE.pivot;
-  bake(scene, "tex-pivot", piv.w, piv.h, (g) => paintedRect(g, piv.w, piv.h, mix(COLORS.woodFrame, COLORS.flagGold, 0.25), 4));
+  bake(scene, "tex-pivot", piv.w, piv.h, (g) =>
+    paintedRect(g, piv.w, piv.h, mix(COLORS.woodFrame, COLORS.flagGold, 0.25), 4)
+  );
 
   const flp = PIECE_SHAPE.flipper;
   bake(scene, "tex-flipper", flp.w, flp.h, (g) => {
@@ -244,4 +350,7 @@ export function buildTextures(scene: Phaser.Scene): void {
     g.fillStyle(COLORS.woodFrame, 1);
     g.fillRect(10, 16, 2, 5); // grip
   });
+
+  // Prefer rich tabletop photo crops when the sheet preloaded successfully
+  applyRichPieceArt(scene);
 }

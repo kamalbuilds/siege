@@ -26,6 +26,11 @@ export const PIECE_SHAPE = {
 export const GEM_RADIUS = 22; // spec §2.3 hexagon r=22
 export const PROJECTILE_RADIUS = 10; // spec §2.3
 
+/**
+ * Texture keys per kind. Procedural bakes always create these keys; when
+ * art-pieces loads, textures.ts crops sheet ROIs into the same keys so callers
+ * never branch. Display with pieceBounds() + setDisplaySize so bodies match.
+ */
 export const PIECE_TEX: Record<PieceKind, string> = {
   wall: "tex-wall",
   bastion: "tex-bastion",
@@ -36,6 +41,10 @@ export const PIECE_TEX: Record<PieceKind, string> = {
   bumper: "tex-bumper",
   portcullis: "tex-portcullis",
 };
+
+/** Shared keys for non-PieceKind board objects (also rich-replaced when sheet present). */
+export const GEM_TEX = "tex-gem";
+export const STONE_TEX = "tex-stone";
 
 export const PIECE_LABEL: Record<PieceKind, string> = {
   wall: "Stone Wall",

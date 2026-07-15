@@ -7,7 +7,7 @@
 import * as Phaser from "phaser";
 import type { KeepLayout, PieceKind } from "../../shared/types";
 import { PIECE_COST, KEEP_BUDGET_BASE } from "../../shared/constants";
-import { PIECE_TEX, PIECE_LABEL } from "../lib/pieces";
+import { PIECE_TEX, PIECE_LABEL, GEM_TEX, GEM_RADIUS, pieceBounds } from "../lib/pieces";
 import { toScreen, toLocal, PLAY, VIEW, HUD_Y } from "../lib/geom";
 import { paintBackground, title, label, button, toast, COLORS, css, FONT_BODY, FONT_DISPLAY } from "../lib/ui";
 import { layoutCost, suggestedLayout, clampToPlay, randomSeed, MIN_PIECES, TRAY_ORDER } from "../lib/layouts";
@@ -133,7 +133,8 @@ export class KeepEditor extends Phaser.Scene {
   private buildGem(lx: number, ly: number): void {
     const s = toScreen(lx, ly);
     this.gemGlow = this.add.circle(s.x, s.y, 29, COLORS.gemGlow, 0.22).setDepth(9);
-    this.gemSprite = this.add.image(s.x, s.y, "tex-gem").setDepth(10);
+    const gemDim = GEM_RADIUS * 2 + 16;
+    this.gemSprite = this.add.image(s.x, s.y, GEM_TEX).setDepth(10).setDisplaySize(gemDim, gemDim);
     this.gemSprite.setInteractive({ useHandCursor: true });
     this.gemSprite.on("pointerdown", () => {
       this.draggingGem = true;
@@ -180,8 +181,9 @@ export class KeepEditor extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(7);
 
-      const ico = this.add.image(x, y, PIECE_TEX[kind]).setDepth(7);
-      const maxDim = Math.max(ico.width, ico.height);
+      const b = pieceBounds(kind);
+      const ico = this.add.image(x, y, PIECE_TEX[kind]).setDepth(7).setDisplaySize(b.w, b.h);
+      const maxDim = Math.max(b.w, b.h);
       if (maxDim > 30) ico.setScale(30 / maxDim);
       ico.setInteractive({ useHandCursor: true });
       ico.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.spawnFromTray(kind, pointer));
@@ -189,7 +191,7 @@ export class KeepEditor extends Phaser.Scene {
         this.tweens.add({ targets: ico, scale: ico.scaleX * 1.12, duration: 80 });
       });
       ico.on("pointerout", () => {
-        const max = Math.max(ico.width, ico.height);
+        const max = Math.max(b.w, b.h);
         const base = max > 30 ? 30 / max : 1;
         this.tweens.add({ targets: ico, scale: base, duration: 80 });
       });
@@ -229,8 +231,8 @@ export class KeepEditor extends Phaser.Scene {
     this.trayHighlights = [];
     // Reset icon scales
     for (const [kind, ico] of this.trayIcons) {
-      void kind;
-      const max = Math.max(ico.width, ico.height);
+      const b = pieceBounds(kind);
+      const max = Math.max(b.w, b.h);
       ico.setScale(max > 30 ? 30 / max : 1);
       this.tweens.killTweensOf(ico);
     }
@@ -244,12 +246,14 @@ export class KeepEditor extends Phaser.Scene {
     }
     const placed = this.addPlaced(kind, { x: pointer.x, y: Math.min(pointer.y, PLAY.y + PLAY.h - 20) }, 0);
     // Ghost preview sibling at lower alpha while dragging
+    const b = pieceBounds(kind);
     const ghost = this.add
       .image(placed.sprite.x, placed.sprite.y, PIECE_TEX[kind])
       .setDepth(12)
       .setAlpha(0.4)
       .setTint(COLORS.flagGold)
-      .setRotation(placed.angle);
+      .setRotation(placed.angle)
+      .setDisplaySize(b.w, b.h);
     ghost.setScale(placed.sprite.scaleX * 1.08);
     this.drag = { placed, isNew: true, ghost };
     this.select(placed);
@@ -275,7 +279,12 @@ export class KeepEditor extends Phaser.Scene {
   private addPlaced(kind: PieceKind, screen: { x: number; y: number }, angle: number): Placed {
     const clampedLocal = clampToPlay(toLocal(screen.x, screen.y).x, toLocal(screen.x, screen.y).y);
     const s = toScreen(clampedLocal.x, clampedLocal.y);
-    const sprite = this.add.image(s.x, s.y, PIECE_TEX[kind]).setDepth(11).setRotation(angle);
+    const b = pieceBounds(kind);
+    const sprite = this.add
+      .image(s.x, s.y, PIECE_TEX[kind])
+      .setDepth(11)
+      .setRotation(angle)
+      .setDisplaySize(b.w, b.h);
     sprite.setInteractive({ useHandCursor: true });
     const placed: Placed = { kind, sprite, angle };
     sprite.on("pointerdown", () => {
@@ -285,7 +294,8 @@ export class KeepEditor extends Phaser.Scene {
         .setDepth(12)
         .setAlpha(0.35)
         .setTint(COLORS.flagGold)
-        .setRotation(angle);
+        .setRotation(angle)
+        .setDisplaySize(b.w, b.h);
       ghost.setScale(sprite.scaleX * 1.08);
       this.drag = { placed, isNew: false, ghost };
       this.select(placed);

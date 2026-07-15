@@ -7,7 +7,7 @@
 import * as Phaser from "phaser";
 import type { KeepLayout, PieceKind } from "../../shared/types";
 import { PIECE_HP, PORTCULLIS_CYCLE_MS } from "../../shared/constants";
-import { PIECE_SHAPE, PIECE_TEX, GEM_RADIUS } from "./pieces";
+import { PIECE_SHAPE, PIECE_TEX, GEM_TEX, GEM_RADIUS, pieceBounds } from "./pieces";
 import { toScreen } from "./geom";
 import { COLORS } from "./palette";
 
@@ -41,6 +41,10 @@ export type BuiltKeep = {
 
 function makeSprite(scene: Phaser.Scene, kind: PieceKind, sx: number, sy: number, angle: number): Phaser.GameObjects.Image {
   const img = scene.add.image(sx, sy, PIECE_TEX[kind]);
+  // Rich ROI crops and procedural bakes both size to PIECE_SHAPE via display size
+  // so Matter body extents stay authoritative regardless of texture pixel dims.
+  const b = pieceBounds(kind);
+  img.setDisplaySize(b.w, b.h);
   img.setRotation(angle);
   return img;
 }
@@ -167,7 +171,9 @@ export function buildKeepBodies(scene: Phaser.Scene, layout: KeepLayout): BuiltK
   const g = toScreen(layout.gem.x, layout.gem.y);
   const gemBody = m.add.polygon(g.x, g.y, 6, GEM_RADIUS, { isStatic: true, label: "gem" });
   const gemGlow = scene.add.circle(g.x, g.y, GEM_RADIUS + 7, COLORS.gemGlow, 0.22);
-  const gemSprite = scene.add.image(g.x, g.y, "tex-gem");
+  const gemSprite = scene.add.image(g.x, g.y, GEM_TEX);
+  const gemDim = GEM_RADIUS * 2 + 16;
+  gemSprite.setDisplaySize(gemDim, gemDim);
 
   return { gemBody, gemSprite, gemGlow, pieces, byMatterId, gemMatterId: gemBody.id };
 }
@@ -218,6 +224,8 @@ export function buildKeepSprites(scene: Phaser.Scene, layout: KeepLayout): Stati
   });
   const g = toScreen(layout.gem.x, layout.gem.y);
   const gemGlow = scene.add.circle(g.x, g.y, GEM_RADIUS + 7, COLORS.gemGlow, 0.22);
-  const gemSprite = scene.add.image(g.x, g.y, "tex-gem");
+  const gemSprite = scene.add.image(g.x, g.y, GEM_TEX);
+  const gemDim = GEM_RADIUS * 2 + 16;
+  gemSprite.setDisplaySize(gemDim, gemDim);
   return { gemSprite, gemGlow, pieces, byId };
 }
