@@ -1,11 +1,12 @@
 /**
- * SplashScene (spec §2.2/§1.1): a ~1.5s branded wipe + "tap to start", warms
- * textures, then auto-advances to the routed scene. Skippable by tapping.
+ * SplashScene (spec §2.2/§1.1): branded wipe + animated mini-keep identity,
+ * "TAP TO RAID" / overnight raid hook copy, then auto-advance. Skippable.
  */
 import * as Phaser from "phaser";
-import { paintBackground, title, label } from "../lib/ui";
-import { COLORS, FONT_DISPLAY, css } from "../lib/palette";
+import { paintBackground, title, COLORS, css, FONT_DISPLAY, FONT_BODY } from "../lib/ui";
 import { VIEW } from "../lib/geom";
+import { store } from "../lib/store";
+import { sfx } from "../lib/sfx";
 
 export type SplashData = { nextKey: string; nextData?: object };
 
@@ -24,11 +25,12 @@ export class Splash extends Phaser.Scene {
   create(): void {
     paintBackground(this);
     title(this, "SIEGE");
+    sfx.unlock();
 
     const big = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.4, "SIEGE", {
+      .text(VIEW.W / 2, VIEW.H * 0.22, "SIEGE", {
         fontFamily: FONT_DISPLAY,
-        fontSize: "64px",
+        fontSize: "56px",
         color: css(COLORS.flagGold),
         fontStyle: "bold",
       })
@@ -37,15 +39,172 @@ export class Splash extends Phaser.Scene {
       .setAlpha(0);
     big.setShadow(2, 3, css(COLORS.ink), 4, true, true);
 
-    const sword = this.add.image(VIEW.W / 2, VIEW.H * 0.4 + 60, "tex-sword").setScale(1.6).setAlpha(0);
-    const hint = label(this, VIEW.W / 2, VIEW.H * 0.72, "tap to start", 16, COLORS.parchment).setAlpha(0);
+    this.drawMiniKeep();
 
-    this.tweens.add({ targets: big, alpha: 1, y: VIEW.H * 0.38, duration: 500, ease: "Back.out" });
-    this.tweens.add({ targets: sword, alpha: 1, duration: 500, delay: 250 });
-    this.tweens.add({ targets: hint, alpha: 1, duration: 400, delay: 700, yoyo: true, repeat: -1, hold: 300 });
+    const hook = this.hookCopy();
+    const hookTxt = this.add
+      .text(VIEW.W / 2, VIEW.H * 0.62, hook.line, {
+        fontFamily: FONT_BODY,
+        fontSize: "16px",
+        color: css(COLORS.parchment),
+        align: "center",
+        wordWrap: { width: 300 },
+      })
+      .setOrigin(0.5)
+      .setAlpha(0)
+      .setDepth(5);
 
-    this.input.once("pointerdown", () => this.go());
-    this.time.delayedCall(1500, () => this.go());
+    const cta = this.add
+      .text(VIEW.W / 2, VIEW.H * 0.72, hook.cta, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "26px",
+        color: css(COLORS.flagGold),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setAlpha(0)
+      .setDepth(5);
+
+    const sword = this.add.image(VIEW.W / 2, VIEW.H * 0.52, "tex-sword").setScale(1.4).setAlpha(0).setDepth(4);
+
+    this.tweens.add({ targets: big, alpha: 1, y: VIEW.H * 0.2, duration: 480, ease: "Back.out" });
+    this.tweens.add({ targets: sword, alpha: 0.85, duration: 400, delay: 200 });
+    this.tweens.add({ targets: hookTxt, alpha: 1, duration: 350, delay: 450 });
+    this.tweens.add({
+      targets: cta,
+      alpha: 1,
+      scale: { from: 0.9, to: 1 },
+      duration: 400,
+      delay: 600,
+      ease: "Back.out",
+    });
+    this.tweens.add({
+      targets: cta,
+      scale: 1.06,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      delay: 1000,
+      ease: "Sine.easeInOut",
+    });
+
+    this.input.once("pointerdown", () => {
+      sfx.unlock();
+      sfx.click();
+      this.go();
+    });
+    this.time.delayedCall(1600, () => this.go());
+  }
+
+  private hookCopy(): { line: string; cta: string } {
+    const unread = store.profile?.unreadRaids ?? 0;
+    if (this.next.nextKey === "NightReport" || unread > 0) {
+      return {
+        line: unread > 0 ? `${unread} RAIDS OVERNIGHT. Your keep has stories.` : "Overnight siege footage ready.",
+        cta: "TAP TO WATCH",
+      };
+    }
+    if (this.next.nextKey === "Raid") {
+      return {
+        line: "A seed keep waits undefended. One thumb. Three shots.",
+        cta: "TAP TO RAID",
+      };
+    }
+    return {
+      line: "Build traps. Raid keeps. Come back for the Night Report.",
+      cta: "TAP TO CONTINUE",
+    };
+  }
+
+  /** Animated mini-keep silhouette with pulsing gem for feed-card identity. */
+  private drawMiniKeep(): void {
+    const cx = VIEW.W / 2;
+    const baseY = VIEW.H * 0.42;
+    const g = this.add.graphics().setDepth(3);
+
+    // felt disc behind keep
+    g.fillStyle(COLORS.boardFelt, 1);
+    g.fillCircle(cx, baseY + 18, 72);
+    g.lineStyle(3, COLORS.ink, 0.5);
+    g.strokeCircle(cx, baseY + 18, 72);
+
+    // walls
+    g.fillStyle(COLORS.stoneGrey, 1);
+    g.lineStyle(2, COLORS.ink, 0.85);
+    g.fillRect(cx - 48, baseY - 8, 96, 36);
+    g.strokeRect(cx - 48, baseY - 8, 96, 36);
+    g.fillRect(cx - 58, baseY - 22, 16, 50);
+    g.strokeRect(cx - 58, baseY - 22, 16, 50);
+    g.fillRect(cx + 42, baseY - 22, 16, 50);
+    g.strokeRect(cx + 42, baseY - 22, 16, 50);
+    g.fillRect(cx - 8, baseY - 36, 16, 64);
+    g.strokeRect(cx - 8, baseY - 36, 16, 64);
+
+    // battlements
+    g.fillStyle(COLORS.stoneShadow, 1);
+    for (const ox of [-58, -46, 42, 54]) {
+      g.fillRect(cx + ox, baseY - 28, 6, 8);
+    }
+
+    // flag
+    const flag = this.add
+      .triangle(cx + 4, baseY - 52, 0, 18, 16, 9, 0, 0, COLORS.flagGold)
+      .setDepth(4)
+      .setOrigin(0, 0.5);
+    this.tweens.add({
+      targets: flag,
+      scaleX: { from: 1, to: 0.82 },
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+
+    // gem body + glow (pulse)
+    const glow = this.add.image(cx, baseY + 6, "tex-gem").setDepth(5).setScale(1.35).setAlpha(0.35);
+    const gem = this.add.image(cx, baseY + 6, "tex-gem").setDepth(6).setScale(0.95);
+    this.tweens.add({
+      targets: glow,
+      scale: { from: 1.2, to: 1.7 },
+      alpha: { from: 0.25, to: 0.55 },
+      duration: 850,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+    this.tweens.add({
+      targets: gem,
+      scale: { from: 0.92, to: 1.05 },
+      duration: 850,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+
+    // soft float of whole keep cluster
+    const floatTargets = [g, flag, gem, glow];
+    this.tweens.add({
+      targets: floatTargets,
+      y: "-=6",
+      duration: 1400,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+
+    // rim highlight on felt
+    const rim = this.add.graphics().setDepth(2);
+    rim.lineStyle(2, COLORS.boardFeltHi, 0.5);
+    rim.strokeCircle(cx, baseY + 18, 76);
+    this.tweens.add({
+      targets: rim,
+      alpha: { from: 0.35, to: 0.85 },
+      duration: 1100,
+      yoyo: true,
+      repeat: -1,
+    });
   }
 
   private go(): void {

@@ -4,11 +4,12 @@
  * and 20Hz replay recording. On finish it POSTs the packed replay + claimed
  * result to /api/raid-result (server recomputes loot/rating).
  *
+ * Juice layer: procedural SFX, hit-stop, projectile trails, glowing aim arc,
+ * gem threshold flash, near-miss callouts, loot-fly end sequence.
+ *
  * Coordinate note: bodies live in SCREEN space, but every recorded shot origin
  * and body sample is converted to KEEP-LOCAL (toLocal) so it matches the frozen
- * LAUNCH_BAND / layout coords the server validates against (spec §5.1). The
- * slingshot therefore sits at the bottom-left of the felt (inside LAUNCH_BAND),
- * reconciling spec §3.1's one-thumb prose with the frozen constants.
+ * LAUNCH_BAND / layout coords the server validates against (spec §5.1).
  */
 import * as Phaser from "phaser";
 import type { Keep, Replay, RaidResultSummary } from "../../shared/types";
@@ -28,17 +29,33 @@ import { PROJECTILE_RADIUS } from "../lib/pieces";
 import { buildKeepBodies, updatePortcullis, syncKeepSprites, type BuiltKeep, type PieceEntity } from "../lib/keep";
 import { Recorder, type BodySnapshot } from "../lib/recorder";
 import { toScreen, toLocal, PLAY, VIEW, HUD_Y } from "../lib/geom";
-import { paintBackground, title, label, button, HpBar, attackerBadge, COLORS, css, FONT_DISPLAY } from "../lib/ui";
+import { paintBackground, title, label, button, HpBar, attackerBadge, COLORS, css, FONT_DISPLAY, FONT_BODY } from "../lib/ui";
 import { store } from "../lib/store";
 import { api } from "../lib/net";
+import { sfx } from "../lib/sfx";
 
 const IMPULSE_SCALE = 0.38; // relSpeed → spec "impulse" (§3.4)
 const WALL_CHIP_SPEED = 6; // relSpeed above which a wall/bastion takes a chip
 const TNT_BLAST = 10; // blast "impulse" at epicentre (→ dmg 10 one-shot)
 const BASTION_TNT_DMG = 3; // one keg can't fell a bastion (HP6); a chain can
 const GRAVITY_STEP = 1.1; // matches game gravity for the aim preview
+const HITSTOP_THRESHOLD = 4.5; // relSpeed that triggers hit-stop
+const HITSTOP_MS = 40;
+const HITSTOP_SCALE = 0.08;
+const NEAR_MISS_PX = 38; // closest approach under this without gem hit → NEAR MISS
+const PERFECT_PX = 18; // release aim points near gem lane → PERFECT ANGLE
+const GEM_THRESHOLDS = [2, 1, 0] as const;
+const TRAIL_MAX = 14;
 
-type Projectile = { bodyId: number; body: MatterJS.BodyType; sprite: Phaser.GameObjects.Image };
+type Projectile = {
+  bodyId: number;
+  body: MatterJS.BodyType;
+  sprite: Phaser.GameObjects.Image;
+  trail: Phaser.GameObjects.Graphics;
+  trailPts: { x: number; y: number }[];
+  minGemDist: number;
+  scoredNearMiss: boolean;
+};
 
 export type RaidData = { keep: Keep; firstSession?: boolean; isRevenge?: boolean };
 
@@ -49,6 +66,7 @@ export class Raid extends Phaser.Scene {
   private recorder = new Recorder();
 
   private gemHp = GEM_MAX_HP;
+  private prevGemHp = GEM_MAX_HP;
   private shotsUsed = 0;
   private ended = false;
   private armed = false;
@@ -56,18 +74,25 @@ export class Raid extends Phaser.Scene {
   private aiming = false;
   private recordingActive = false;
   private createTime = 0;
+  private hitStopUntil = 0;
+  private gemHitThisShot = false;
+  private stretchPower = 0;
 
   private projectiles: Projectile[] = [];
   private pendingExplosions: PieceEntity[] = [];
+  private readonly crossedThresholds = new Set<number>();
 
   private loadedStone!: Phaser.GameObjects.Image;
   private aimG!: Phaser.GameObjects.Graphics;
+  private aimGlowG!: Phaser.GameObjects.Graphics;
+  private flashG!: Phaser.GameObjects.Graphics;
   private hpBar!: HpBar;
   private readonly pips: Phaser.GameObjects.Image[] = [];
   private noteText: Phaser.GameObjects.Text | undefined;
   private hintText: Phaser.GameObjects.Text | undefined;
   private tutorialHint: Phaser.GameObjects.Text | undefined;
   private firstGemHitCelebrated = false;
+  private lootHudTarget = { x: VIEW.W / 2, y: HUD_Y + 20 };
 
   private readonly anchor = toScreen((LAUNCH_BAND.x0 + LAUNCH_BAND.x1) / 2, LAUNCH_BAND.y1 - 20);
 
@@ -78,8 +103,8 @@ export class Raid extends Phaser.Scene {
   init(data: RaidData): void {
     this.keep = data.keep;
     this.firstSession = data.firstSession ?? false;
-    // reset per-entry state (scenes are reused)
     this.gemHp = GEM_MAX_HP;
+    this.prevGemHp = GEM_MAX_HP;
     this.shotsUsed = 0;
     this.ended = false;
     this.armed = false;
@@ -92,27 +117,34 @@ export class Raid extends Phaser.Scene {
     this.pips.length = 0;
     this.tutorialHint = undefined;
     this.firstGemHitCelebrated = false;
+    this.hitStopUntil = 0;
+    this.gemHitThisShot = false;
+    this.stretchPower = 0;
+    this.crossedThresholds.clear();
   }
 
   create(): void {
     this.createTime = this.time.now;
     paintBackground(this);
     title(this, "RAID");
+    sfx.unlock();
 
     this.built = buildKeepBodies(this, this.keep.layout);
     this.matter.world.setBounds(PLAY.x, PLAY.y, PLAY.w, PLAY.h);
 
-    // HUD
     const badge = attackerBadge(this, PLAY.x + 22, HUD_Y + 24, this.keep.owner, this.keep.isAi);
     badge.setDepth(20);
     this.hpBar = new HpBar(this, VIEW.W / 2 + 40, HUD_Y + 20);
     this.hpBar.update(this.gemHp, GEM_MAX_HP);
+    this.lootHudTarget = { x: VIEW.W / 2 + 40, y: HUD_Y + 20 };
     for (let i = 0; i < PROJECTILES_PER_RAID; i++) {
       const pip = this.add.image(VIEW.W - 90 + i * 24, HUD_Y + 22, "tex-stone").setScale(1.1);
       this.pips.push(pip);
     }
 
+    this.aimGlowG = this.add.graphics().setDepth(14);
     this.aimG = this.add.graphics().setDepth(15);
+    this.flashG = this.add.graphics().setDepth(50).setAlpha(0);
     this.loadedStone = this.add.image(this.anchor.x, this.anchor.y, "tex-stone").setDepth(16).setVisible(false);
 
     this.noteText = label(this, VIEW.W / 2, VIEW.H - 40, "Reserving raid...", 15, COLORS.parchment).setDepth(30);
@@ -145,6 +177,7 @@ export class Raid extends Phaser.Scene {
   private loadStone(): void {
     if (this.ended || this.shotsUsed >= PROJECTILES_PER_RAID) return;
     this.canAim = true;
+    this.gemHitThisShot = false;
     this.loadedStone.setPosition(this.anchor.x, this.anchor.y).setVisible(true).setScale(1);
     if (this.shotsUsed === 0 && !this.hintText) {
       this.hintText = label(this, this.anchor.x + 30, this.anchor.y + 40, "drag back & release", 13, COLORS.flagGold).setDepth(
@@ -203,7 +236,6 @@ export class Raid extends Phaser.Scene {
     });
   }
 
-  /** Confetti/spark burst + scale-pop banner after first gem hit (first session). */
   private celebrateFirstGemHit(): void {
     if (!this.firstSession || this.firstGemHitCelebrated) return;
     this.firstGemHitCelebrated = true;
@@ -280,9 +312,82 @@ export class Raid extends Phaser.Scene {
     });
   }
 
+  /** Floating micro-callout (NEAR MISS / PERFECT ANGLE / damage). */
+  private floatCallout(x: number, y: number, text: string, color: number, size = 20): void {
+    const t = this.add
+      .text(x, y, text, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: `${size}px`,
+        color: css(color),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(42)
+      .setScale(0.6)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: t,
+      alpha: 1,
+      scale: 1.15,
+      y: y - 18,
+      duration: 220,
+      ease: "Back.out",
+      onComplete: () => {
+        this.tweens.add({
+          targets: t,
+          alpha: 0,
+          y: t.y - 28,
+          scale: 1,
+          duration: 480,
+          delay: 280,
+          onComplete: () => t.destroy(),
+        });
+      },
+    });
+  }
+
+  private floatDamageNumber(x: number, y: number, dmg: number): void {
+    this.floatCallout(x + Phaser.Math.Between(-10, 10), y - 12, `-${dmg}`, COLORS.gemGlow, 22);
+  }
+
+  private screenFlash(color: number, alpha = 0.45, ms = 90): void {
+    this.flashG.clear();
+    this.flashG.fillStyle(color, 1);
+    this.flashG.fillRect(0, 0, VIEW.W, VIEW.H);
+    this.flashG.setAlpha(alpha);
+    this.tweens.killTweensOf(this.flashG);
+    this.tweens.add({
+      targets: this.flashG,
+      alpha: 0,
+      duration: ms,
+      ease: "Quad.easeOut",
+    });
+  }
+
+  private triggerHitStop(strong = false): void {
+    const cam = this.cameras.main;
+    const until = this.time.now + HITSTOP_MS;
+    if (until > this.hitStopUntil) this.hitStopUntil = until;
+    this.time.timeScale = HITSTOP_SCALE;
+    // Phaser matter steps with scene time; also dip camera for juice
+    if (strong) {
+      cam.shake(140, 0.014);
+    } else {
+      cam.shake(70, 0.006);
+    }
+    this.time.delayedCall(HITSTOP_MS, () => {
+      if (this.time.now >= this.hitStopUntil - 2) {
+        this.time.timeScale = 1;
+      }
+    });
+  }
+
   // ---------- slingshot input ----------
 
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
+    sfx.unlock();
     if (!this.armed || !this.canAim || this.ended) return;
     this.aiming = true;
     this.onPointerMove(pointer);
@@ -300,21 +405,52 @@ export class Raid extends Phaser.Scene {
     const sx = this.anchor.x + dx;
     const sy = this.anchor.y + dy;
     this.loadedStone.setPosition(sx, sy);
+    const stretch = Math.hypot(dx, dy);
+    this.stretchPower = stretch / MAX_STRETCH;
+    if (stretch > 8) sfx.stretch(this.stretchPower);
     this.drawAim(sx, sy);
   }
 
   private onPointerUp(): void {
     if (!this.aiming) return;
     this.aiming = false;
+    sfx.stopStretch();
     const sx = this.loadedStone.x;
     const sy = this.loadedStone.y;
     const stretch = Math.hypot(sx - this.anchor.x, sy - this.anchor.y);
     this.aimG.clear();
+    this.aimGlowG.clear();
     if (stretch < 12) {
       this.loadedStone.setPosition(this.anchor.x, this.anchor.y);
-      return; // too small; treat as cancel
+      this.stretchPower = 0;
+      return;
     }
+    this.maybePerfectAngle(sx, sy);
     this.launch(sx, sy);
+  }
+
+  private maybePerfectAngle(sx: number, sy: number): void {
+    const v = this.launchVelocity(sx, sy);
+    // sample predicted arc for closest approach to gem
+    let px = this.anchor.x;
+    let py = this.anchor.y;
+    let vx = v.x;
+    let vy = v.y;
+    let minD = Infinity;
+    const gx = this.built.gemBody.position.x;
+    const gy = this.built.gemBody.position.y;
+    for (let k = 0; k < 40; k++) {
+      px += vx;
+      py += vy;
+      vy += GRAVITY_STEP;
+      const d = Math.hypot(px - gx, py - gy);
+      if (d < minD) minD = d;
+      if (py > PLAY.y + PLAY.h + 40 || px < PLAY.x - 40 || px > PLAY.x + PLAY.w + 40) break;
+    }
+    if (minD <= PERFECT_PX) {
+      sfx.perfect();
+      this.floatCallout(VIEW.W / 2, PLAY.y + 56, "PERFECT ANGLE", COLORS.flagGold, 24);
+    }
   }
 
   private launchVelocity(sx: number, sy: number): { x: number; y: number } {
@@ -331,31 +467,61 @@ export class Raid extends Phaser.Scene {
   private drawAim(sx: number, sy: number): void {
     const v = this.launchVelocity(sx, sy);
     const g = this.aimG;
+    const glow = this.aimGlowG;
     g.clear();
-    // elastic strands
-    g.lineStyle(3, COLORS.woodFrameLo, 1);
+    glow.clear();
+
+    const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 110);
+    const bright = this.shotsUsed === 0;
+    const power = this.stretchPower;
+
+    // soft glow bands behind elastic
+    glow.lineStyle(10, COLORS.flagGold, 0.12 * pulse);
+    glow.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
+    glow.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
+    glow.lineStyle(6, COLORS.gemGlow, 0.18 * pulse * (0.4 + power));
+    glow.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
+    glow.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
+
+    // elastic strands (thicker when stretched)
+    const strandW = 3 + power * 2.5;
+    g.lineStyle(strandW, COLORS.woodFrameLo, 1);
     g.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
     g.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
-    // predictive dotted arc (spec §3.1): 6 points, bright pulse on first shot
-    const bright = this.shotsUsed === 0;
-    const pulse = bright ? 0.6 + 0.4 * Math.sin(this.time.now / 120) : 0.5;
+    g.lineStyle(1.5, COLORS.flagGold, 0.35 + power * 0.4);
+    g.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
+    g.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
+
+    // predictive arc: more samples, glow underlay + solid dots
     let px = this.anchor.x;
     let py = this.anchor.y;
     let vx = v.x;
     let vy = v.y;
-    for (let k = 0; k < 6; k++) {
-      for (let s = 0; s < 5; s++) {
+    const steps = bright ? 8 : 7;
+    for (let k = 0; k < steps; k++) {
+      for (let s = 0; s < 4; s++) {
         px += vx;
         py += vy;
         vy += GRAVITY_STEP;
       }
-      g.fillStyle(bright ? COLORS.gemGlow : COLORS.parchment, pulse * (1 - k * 0.12));
-      g.fillCircle(px, py, bright ? 4 : 3);
+      const fade = 1 - k * 0.1;
+      const r = (bright ? 5.5 : 4) * (1 - k * 0.06);
+      glow.fillStyle(bright ? COLORS.gemGlow : COLORS.flagGold, pulse * 0.35 * fade);
+      glow.fillCircle(px, py, r + 4);
+      g.fillStyle(bright ? COLORS.gemGlow : COLORS.parchment, pulse * fade);
+      g.fillCircle(px, py, r);
+      if (bright && k % 2 === 0) {
+        g.fillStyle(0xffffff, 0.35 * pulse * fade);
+        g.fillCircle(px - 1, py - 1, r * 0.35);
+      }
     }
   }
 
   private launch(sx: number, sy: number): void {
     const v = this.launchVelocity(sx, sy);
+    const power = Math.min(1, Math.hypot(v.x, v.y) / MAX_LAUNCH_SPEED);
+    sfx.launch(power);
+
     const bodyId = 500 + this.shotsUsed;
     const body = this.matter.add.circle(this.anchor.x, this.anchor.y, PROJECTILE_RADIUS, {
       label: "stone",
@@ -365,7 +531,16 @@ export class Raid extends Phaser.Scene {
     });
     this.matter.body.setVelocity(body, v);
     const sprite = this.add.image(this.anchor.x, this.anchor.y, "tex-stone").setDepth(14);
-    this.projectiles.push({ bodyId, body, sprite });
+    const trail = this.add.graphics().setDepth(13);
+    this.projectiles.push({
+      bodyId,
+      body,
+      sprite,
+      trail,
+      trailPts: [],
+      minGemDist: Infinity,
+      scoredNearMiss: false,
+    });
 
     if (!this.recordingActive) {
       this.recordingActive = true;
@@ -384,9 +559,9 @@ export class Raid extends Phaser.Scene {
     this.hintText?.destroy();
     this.hintText = undefined;
     this.fadeTutorialHint();
+    this.stretchPower = 0;
 
-    // squash-and-stretch launch juice
-    this.tweens.add({ targets: sprite, scaleX: 1.4, scaleY: 0.7, duration: 80, yoyo: true });
+    this.tweens.add({ targets: sprite, scaleX: 1.45, scaleY: 0.65, duration: 80, yoyo: true });
   }
 
   // ---------- collisions & piece behaviour ----------
@@ -404,25 +579,37 @@ export class Raid extends Phaser.Scene {
     this.hitEntity(b, a, relSpeed);
   }
 
-  /** `target` is the struck body; `other` the striker. */
   private hitEntity(target: MatterJS.BodyType, other: MatterJS.BodyType, relSpeed: number): void {
     if (target.label === "gem") {
       const impulse = relSpeed * IMPULSE_SCALE;
-      this.damageGem(impulse);
+      this.damageGem(impulse, relSpeed);
       return;
     }
     const ent = this.built.byMatterId.get(target.id);
-    if (!ent) return;
+    if (!ent) {
+      // stone vs stone / bounds: light thud if hard enough
+      if (target.label === "stone" && relSpeed > HITSTOP_THRESHOLD) {
+        sfx.wallHit("generic", Math.min(1, relSpeed / 14));
+      }
+      return;
+    }
     switch (ent.kind) {
       case "wall":
       case "bastion": {
-        if (relSpeed > WALL_CHIP_SPEED) this.chipPiece(ent, 1);
+        if (relSpeed > WALL_CHIP_SPEED) {
+          this.chipPiece(ent, 1);
+          sfx.wallHit(ent.kind === "bastion" ? "bastion" : "wall", Math.min(1, relSpeed / 14));
+          if (relSpeed > HITSTOP_THRESHOLD) this.triggerHitStop(false);
+        } else if (relSpeed > 3) {
+          sfx.wallHit("generic", 0.3);
+        }
         break;
       }
       case "flipper": {
         if (other.label === "stone" && this.time.now >= ent.cooldownUntil) {
           ent.cooldownUntil = this.time.now + FLIPPER_COOLDOWN_MS;
-          this.matter.body.setAngularVelocity(ent.body, -0.36); // FLIP_TORQUE swing (spec §3.2)
+          this.matter.body.setAngularVelocity(ent.body, -0.36);
+          sfx.wallHit("generic", 0.7);
           this.cameras.main.shake(90, 0.004);
         }
         break;
@@ -435,7 +622,10 @@ export class Raid extends Phaser.Scene {
         break;
       }
       default:
-        break; // pivot/bumper/decoy/portcullis: pure physics or no-op
+        if (relSpeed > 5 && other.label === "stone") {
+          sfx.wallHit("generic", 0.35);
+        }
+        break;
     }
   }
 
@@ -445,7 +635,6 @@ export class Raid extends Phaser.Scene {
       this.destroyPiece(ent);
       return;
     }
-    // cosmetic crack overlay at 2/1 (spec §3.2)
     ent.sprite.setTint(ent.hp <= 1 ? 0xd98a6a : 0xffd9c2);
     if (!ent.crackG) ent.crackG = this.add.graphics().setDepth(13);
     const g = ent.crackG;
@@ -478,10 +667,13 @@ export class Raid extends Phaser.Scene {
     const ex = keg.body.position.x;
     const ey = keg.body.position.y;
 
-    // gem in radius?
+    sfx.boom();
+    this.triggerHitStop(true);
+    this.screenFlash(COLORS.tntRed, 0.35, 120);
+
     const gp = this.built.gemBody.position;
     const gd = Math.hypot(gp.x - ex, gp.y - ey);
-    if (gd < TNT_RADIUS) this.damageGem(TNT_BLAST * (1 - gd / TNT_RADIUS));
+    if (gd < TNT_RADIUS) this.damageGem(TNT_BLAST * (1 - gd / TNT_RADIUS), 12);
 
     for (const e of [...this.built.pieces]) {
       if (e === keg) continue;
@@ -489,7 +681,7 @@ export class Raid extends Phaser.Scene {
       if (d >= TNT_RADIUS) continue;
       const falloff = 1 - d / TNT_RADIUS;
       if (e.kind === "tnt" && !e.exploded && !this.pendingExplosions.includes(e)) {
-        this.pendingExplosions.push(e); // chain-detonate
+        this.pendingExplosions.push(e);
       } else if (e.kind === "bastion") {
         this.chipPiece(e, BASTION_TNT_DMG);
       } else if (e.kind === "wall") {
@@ -501,7 +693,6 @@ export class Raid extends Phaser.Scene {
         });
       }
     }
-    // blast the projectiles
     for (const pr of this.projectiles) {
       const d = Math.hypot(pr.body.position.x - ex, pr.body.position.y - ey);
       if (d >= TNT_RADIUS) continue;
@@ -520,31 +711,70 @@ export class Raid extends Phaser.Scene {
     this.built.pieces = this.built.pieces.filter((e) => e !== keg);
   }
 
-  private damageGem(impulse: number): void {
+  private damageGem(impulse: number, _relSpeed = 8): void {
     if (this.ended || this.gemHp <= 0) return;
-    const dmg = Phaser.Math.Clamp(Math.floor(impulse * 1.5), 0, 10); // spec §3.4
+    const dmg = Phaser.Math.Clamp(Math.floor(impulse * 1.5), 0, 10);
     if (dmg <= 0) return;
+
+    this.prevGemHp = this.gemHp;
     this.gemHp = Math.max(0, this.gemHp - dmg);
+    this.gemHitThisShot = true;
     this.hpBar.update(this.gemHp, GEM_MAX_HP);
-    this.built.gemSprite.setScale(1.15);
-    this.tweens.add({ targets: this.built.gemSprite, scale: 1, duration: 120 });
-    this.emitDebris(this.built.gemBody.position.x, this.built.gemBody.position.y, COLORS.gemGlow);
+
+    const gx = this.built.gemBody.position.x;
+    const gy = this.built.gemBody.position.y;
+
+    sfx.gemCrack();
+    this.floatDamageNumber(gx, gy, dmg);
+    this.triggerHitStop(true);
+    this.cameras.main.shake(120, 0.012 + Math.min(0.01, dmg * 0.001));
+
+    this.built.gemSprite.setScale(1.2);
+    this.tweens.add({ targets: this.built.gemSprite, scale: 1, duration: 140, ease: "Back.out" });
+    this.emitDebris(gx, gy, COLORS.gemGlow);
+
+    // threshold crossings at remaining HP 2, 1, 0
+    for (const th of GEM_THRESHOLDS) {
+      if (this.prevGemHp > th && this.gemHp <= th && !this.crossedThresholds.has(th)) {
+        this.crossedThresholds.add(th);
+        this.onGemThreshold(th, gx, gy);
+      }
+    }
+
     this.celebrateFirstGemHit();
     if (this.gemHp <= 0) this.shatterGem();
+  }
+
+  private onGemThreshold(hpLeft: number, x: number, y: number): void {
+    if (hpLeft === 0) {
+      this.screenFlash(COLORS.gemGlow, 0.55, 160);
+      return;
+    }
+    if (hpLeft === 1) {
+      this.screenFlash(COLORS.tntRed, 0.4, 110);
+      this.floatCallout(x, y - 28, "CRITICAL!", COLORS.tntRed, 22);
+    } else {
+      this.screenFlash(COLORS.gemAmethyst, 0.32, 90);
+      this.floatCallout(x, y - 28, "CRACKING!", COLORS.gemAmethyst, 20);
+    }
   }
 
   private shatterGem(): void {
     const p = this.built.gemBody.position;
     this.built.gemSprite.setVisible(false);
     this.built.gemGlow.setVisible(false);
+    sfx.gemShatter();
+    this.screenFlash(COLORS.gemGlow, 0.6, 200);
     this.cameras.main.shake(260, 0.016);
     const burst = this.add.particles(p.x, p.y, "tex-spark", {
       speed: { min: 60, max: 200 },
       lifespan: 600,
       quantity: 24,
       scale: { start: 1.2, end: 0 },
+      tint: [COLORS.gemGlow, COLORS.gemAmethyst, COLORS.flagGold],
       emitting: false,
     });
+    burst.setDepth(40);
     burst.explode(24);
     this.time.delayedCall(800, () => this.endRaid(true));
   }
@@ -562,6 +792,56 @@ export class Raid extends Phaser.Scene {
     this.time.delayedCall(500, () => p.destroy());
   }
 
+  private updateProjectileTrails(): void {
+    const gx = this.built.gemBody.position.x;
+    const gy = this.built.gemBody.position.y;
+    for (const pr of this.projectiles) {
+      const x = pr.body.position.x;
+      const y = pr.body.position.y;
+      pr.sprite.setPosition(x, y);
+      pr.sprite.setRotation(pr.body.angle);
+
+      const dist = Math.hypot(x - gx, y - gy);
+      if (dist < pr.minGemDist) pr.minGemDist = dist;
+
+      pr.trailPts.push({ x, y });
+      if (pr.trailPts.length > TRAIL_MAX) pr.trailPts.shift();
+
+      const g = pr.trail;
+      g.clear();
+      const pts = pr.trailPts;
+      for (let i = 1; i < pts.length; i++) {
+        const a = i / pts.length;
+        const prev = pts[i - 1]!;
+        const cur = pts[i]!;
+        g.lineStyle(2 + a * 4, COLORS.flagGold, 0.15 + a * 0.55);
+        g.lineBetween(prev.x, prev.y, cur.x, cur.y);
+        g.fillStyle(COLORS.parchment, 0.1 + a * 0.35);
+        g.fillCircle(cur.x, cur.y, 1.5 + a * 2);
+      }
+    }
+  }
+
+  private scoreNearMisses(): void {
+    for (const pr of this.projectiles) {
+      if (pr.scoredNearMiss || this.gemHitThisShot || this.gemHp <= 0) continue;
+      if (!pr.body.isSleeping && pr.body.position.y < PLAY.y + PLAY.h + 40) continue;
+      // settled without gem hit
+      if (pr.minGemDist <= NEAR_MISS_PX && pr.minGemDist > 8) {
+        pr.scoredNearMiss = true;
+        sfx.nearMiss();
+        const labelText = pr.minGemDist <= PERFECT_PX + 6 ? "SO CLOSE!" : "NEAR MISS";
+        this.floatCallout(
+          Math.min(PLAY.x + PLAY.w - 40, Math.max(PLAY.x + 40, pr.body.position.x)),
+          Math.min(PLAY.y + PLAY.h - 40, Math.max(PLAY.y + 40, pr.body.position.y)),
+          labelText,
+          COLORS.flagGold,
+          22
+        );
+      }
+    }
+  }
+
   // ---------- main loop ----------
 
   override update(time: number): void {
@@ -569,11 +849,13 @@ export class Raid extends Phaser.Scene {
     const elapsed = time - this.createTime;
     updatePortcullis(this.built, elapsed);
     syncKeepSprites(this.built);
-    for (const pr of this.projectiles) {
-      pr.sprite.setPosition(pr.body.position.x, pr.body.position.y);
-      pr.sprite.setRotation(pr.body.angle);
-    }
+    this.updateProjectileTrails();
     this.processExplosions();
+
+    // aim arc keeps pulsing while held
+    if (this.aiming) {
+      this.drawAim(this.loadedStone.x, this.loadedStone.y);
+    }
 
     if (this.recordingActive) {
       this.recorder.sample(time, this.collectSnapshots(), this.gemHp);
@@ -599,7 +881,7 @@ export class Raid extends Phaser.Scene {
     if (!this.recordingActive || this.aiming || this.canAim) return;
     const anyMoving = this.projectiles.some((pr) => !pr.body.isSleeping && pr.body.position.y < PLAY.y + PLAY.h + 40);
     if (anyMoving) return;
-    // current projectile has settled
+    this.scoreNearMisses();
     if (this.shotsUsed < PROJECTILES_PER_RAID) {
       this.loadStone();
     } else {
@@ -611,12 +893,14 @@ export class Raid extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     this.canAim = false;
+    this.time.timeScale = 1;
+    sfx.stopStretch();
     const rec = this.recorder.finish();
     const summary: RaidResultSummary = {
       breached,
       gemHpEnd: Math.max(0, Math.round(this.gemHp)),
       shotsUsed: this.shotsUsed,
-      loot: 0, // server-authoritative (§6.3)
+      loot: 0,
       durationMs: rec.durationMs,
     };
 
@@ -649,7 +933,7 @@ export class Raid extends Phaser.Scene {
       attacker: store.profile.username,
       attackerIsAi: false,
       seed: this.keep.layout.seed,
-      layout: this.keep.layout, // raid-time snapshot for local "watch your raid"
+      layout: this.keep.layout,
       shots: rec.shots,
       frames: rec.frames,
       gemHp: rec.gemHp,
@@ -660,12 +944,60 @@ export class Raid extends Phaser.Scene {
     this.showOutcome(breached, loot, ratingDelta);
   }
 
+  private flyLootCoins(count: number, fromX: number, fromY: number): void {
+    const n = Math.min(12, Math.max(4, count > 0 ? Math.ceil(count / 3) : 5));
+    const tx = this.lootHudTarget.x;
+    const ty = this.lootHudTarget.y;
+    for (let i = 0; i < n; i++) {
+      const coin = this.add
+        .image(fromX + Phaser.Math.Between(-30, 30), fromY + Phaser.Math.Between(-20, 20), "tex-stone")
+        .setDepth(48)
+        .setScale(0.9)
+        .setTint(COLORS.flagGold);
+      const delay = i * 55;
+      this.tweens.add({
+        targets: coin,
+        x: tx,
+        y: ty,
+        scale: 0.45,
+        duration: 480,
+        delay,
+        ease: "Cubic.easeIn",
+        onStart: () => {
+          if (i % 2 === 0) sfx.coin();
+        },
+        onComplete: () => {
+          coin.destroy();
+          if (i === n - 1) {
+            this.cameras.main.shake(40, 0.003);
+          }
+        },
+      });
+      this.tweens.add({
+        targets: coin,
+        angle: Phaser.Math.Between(-180, 180),
+        duration: 480,
+        delay,
+      });
+    }
+  }
+
   private showOutcome(breached: boolean, loot: number, ratingDelta: number): void {
     const overlay = this.add.graphics().setDepth(40);
+    overlay.fillStyle(COLORS.ink, 0);
+    this.tweens.add({
+      targets: overlay,
+      alpha: 1,
+      duration: 280,
+      onStart: () => {
+        overlay.fillStyle(COLORS.ink, 0.72);
+        overlay.fillRect(0, 0, VIEW.W, VIEW.H);
+      },
+    });
+    // redraw solid for reliability
     overlay.fillStyle(COLORS.ink, 0.72);
     overlay.fillRect(0, 0, VIEW.W, VIEW.H);
 
-    // First-session end punch: confetti + HOLD THE LINE / KEEP BREACHED if not already fired mid-raid
     if (this.firstSession) {
       this.spawnConfettiBurst(VIEW.W / 2, VIEW.H * 0.36);
       if (!this.firstGemHitCelebrated || !breached) {
@@ -681,43 +1013,130 @@ export class Raid extends Phaser.Scene {
         ? "BREACHED!"
         : "HELD";
     const verdict = this.add
-      .text(VIEW.W / 2, VIEW.H * 0.32, headline, {
+      .text(VIEW.W / 2, VIEW.H * 0.28, headline, {
         fontFamily: FONT_DISPLAY,
         fontSize: this.firstSession ? "40px" : "48px",
         color: css(breached ? COLORS.gemGlow : COLORS.parchmentLo),
         fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 5,
       })
       .setOrigin(0.5)
       .setDepth(41)
-      .setScale(0.45);
-    this.tweens.add({ targets: verdict, scale: 1.08, duration: 380, ease: "Back.out" });
-    this.tweens.add({ targets: verdict, scale: 1, duration: 140, delay: 380 });
+      .setScale(0.35)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: verdict,
+      scale: 1.12,
+      alpha: 1,
+      duration: 400,
+      ease: "Back.out",
+    });
+    this.tweens.add({ targets: verdict, scale: 1, duration: 160, delay: 400 });
 
+    // loot coins fly into HUD
+    this.flyLootCoins(loot > 0 ? loot : 6, VIEW.W / 2, VIEW.H * 0.42);
+
+    const lootTxt = this.add
+      .text(VIEW.W / 2, VIEW.H * 0.4, `+${loot} Stone`, {
+        fontFamily: FONT_BODY,
+        fontSize: "22px",
+        color: css(COLORS.flagGold),
+        fontStyle: "bold",
+      })
+      .setOrigin(0.5)
+      .setDepth(41)
+      .setAlpha(0);
+    this.tweens.add({ targets: lootTxt, alpha: 1, y: VIEW.H * 0.39, duration: 300, delay: 200 });
+
+    // rating +Δ with spring pop
     const sign = ratingDelta >= 0 ? "+" : "";
-    label(this, VIEW.W / 2, VIEW.H * 0.32 + 54, `+${loot} Stone    rating ${sign}${ratingDelta}`, 18, COLORS.flagGold).setDepth(
-      41
-    );
+    const ratingTxt = this.add
+      .text(VIEW.W / 2, VIEW.H * 0.46, `rating ${sign}${ratingDelta}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "28px",
+        color: css(ratingDelta >= 0 ? COLORS.flagGold : COLORS.tntRed),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(41)
+      .setScale(0.2)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: ratingTxt,
+      scale: 1.25,
+      alpha: 1,
+      duration: 420,
+      delay: 450,
+      ease: "Back.out",
+      onStart: () => {
+        if (ratingDelta >= 0) sfx.ratingUp();
+        else sfx.nearMiss();
+      },
+    });
+    this.tweens.add({
+      targets: ratingTxt,
+      scale: 1,
+      duration: 180,
+      delay: 880,
+      ease: "Sine.easeOut",
+    });
 
-    if (this.firstSession) {
-      button(
-        this,
-        VIEW.W / 2,
-        VIEW.H * 0.58,
-        "BUILD YOUR KEEP",
-        () => this.scene.start("KeepEditor", { guided: true }),
-        { icon: "tex-sword", w: 240 }
-      ).setDepth(41);
-      label(this, VIEW.W / 2, VIEW.H * 0.58 + 44, "Nice raid. Now build YOUR keep so others can try.", 13, COLORS.parchmentLo)
-        .setDepth(41)
-        .setWordWrapWidth(300);
-    } else {
-      button(this, VIEW.W / 2, VIEW.H * 0.56, "WATCH REPLAY", () => this.scene.start("Replay", { fromRaid: true }), {
-        w: 240,
-      }).setDepth(41);
-      button(this, VIEW.W / 2, VIEW.H * 0.68, "CONTINUE", () => this.scene.start("Home"), {
-        w: 240,
-        fill: COLORS.parchmentLo,
-      }).setDepth(41);
-    }
+    // CTAs after fanfare settles
+    this.time.delayedCall(700, () => {
+      if (this.firstSession) {
+        button(
+          this,
+          VIEW.W / 2,
+          VIEW.H * 0.6,
+          "BUILD YOUR KEEP",
+          () => this.scene.start("KeepEditor", { guided: true }),
+          { icon: "tex-sword", w: 260, h: 52 }
+        ).setDepth(41);
+        label(this, VIEW.W / 2, VIEW.H * 0.6 + 48, "Nice raid. Now build YOUR keep so others can try.", 13, COLORS.parchmentLo)
+          .setDepth(41)
+          .setWordWrapWidth(300);
+        button(
+          this,
+          VIEW.W / 2,
+          VIEW.H * 0.74,
+          "RAID AGAIN",
+          async () => {
+            try {
+              const target = await api.matchmake();
+              store.raidTarget = target.keep;
+              this.scene.start("Raid", { keep: target.keep, firstSession: true });
+            } catch (err) {
+              console.error("[Raid] rematch failed:", err);
+              this.scene.start("Home");
+            }
+          },
+          { w: 220, h: 48, fill: COLORS.parchmentLo }
+        ).setDepth(41);
+      } else {
+        button(this, VIEW.W / 2, VIEW.H * 0.58, "RAID AGAIN", async () => {
+          try {
+            const target = await api.matchmake();
+            store.raidTarget = target.keep;
+            this.scene.start("Raid", { keep: target.keep });
+          } catch (err) {
+            console.error("[Raid] rematch failed:", err);
+            this.scene.start("Home");
+          }
+        }, { w: 240, h: 50 }).setDepth(41);
+        button(this, VIEW.W / 2, VIEW.H * 0.68, "WATCH REPLAY", () => this.scene.start("Replay", { fromRaid: true }), {
+          w: 240,
+          fill: COLORS.parchmentLo,
+        }).setDepth(41);
+        button(this, VIEW.W / 2, VIEW.H * 0.78, "HOME", () => this.scene.start("Home"), {
+          w: 200,
+          h: 44,
+          fill: COLORS.woodFrame,
+          textColor: COLORS.parchment,
+        }).setDepth(41);
+      }
+    });
   }
 }

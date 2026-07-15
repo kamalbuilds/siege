@@ -1,7 +1,7 @@
 /**
- * HomeScene (spec §2.2): persistent HUD hub. Shows rating / stone / raids-left,
- * an idle preview of your own keep, and routes to Raid / Editor / Night Report /
- * Leaderboard. Not a "main menu" — reached only after the first raid.
+ * HomeScene (spec §2.2): the addiction surface. CTA hierarchy, rating trend,
+ * big shots-left number, and a soft keep diorama / gem pulse ambient.
+ * Not a "main menu" — reached after the first raid or from report / leaderboard.
  */
 import * as Phaser from "phaser";
 import { paintBackground, title, label, button, toast, COLORS, css, FONT_BODY, FONT_DISPLAY } from "../lib/ui";
@@ -18,60 +18,217 @@ export class Home extends Phaser.Scene {
   create(): void {
     paintBackground(this);
     title(this, "SIEGE");
-    this.drawStats();
+    this.drawHeroStats();
     this.drawButtons();
     this.loadPreview();
+    // Snapshot after paint so next session can trend against this one
+    store.snapshotRating();
   }
 
-  private drawStats(): void {
+  /** Big shots-left + rating with trend arrow + stone. */
+  private drawHeroStats(): void {
     const p = store.profile;
-    const g = this.add.graphics();
+    const trend = store.ratingTrend();
+
+    // Stats parchment band
+    const g = this.add.graphics().setDepth(4);
     g.fillStyle(COLORS.ink, 0.55);
-    g.fillRoundedRect(PLAY.x + 8, PLAY.y + 8, PLAY.w - 16, 34, 8);
-    const items = [
-      `Rating ${p.rating}`,
-      `Stone ${p.stone}`,
-      `Raids ${p.shotsLeft}`,
-      p.rank > 0 ? `#${p.rank}` : "Unranked",
-    ];
+    g.fillRoundedRect(PLAY.x + 8, PLAY.y + 10, PLAY.w - 16, 78, 10);
+    g.lineStyle(1.5, COLORS.flagGold, 0.35);
+    g.strokeRoundedRect(PLAY.x + 8, PLAY.y + 10, PLAY.w - 16, 78, 10);
+
+    // Rating + trend
+    const trendArrow = trend > 0 ? "▲" : trend < 0 ? "▼" : "●";
+    const trendColor = trend > 0 ? COLORS.boardFeltHi : trend < 0 ? COLORS.tntRed : COLORS.parchmentLo;
+    const ratingLine = this.add
+      .text(PLAY.x + 24, PLAY.y + 28, `Rating ${p.rating}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "16px",
+        color: css(COLORS.parchment),
+        fontStyle: "bold",
+      })
+      .setDepth(5);
+    void ratingLine;
+
+    const arrow = this.add
+      .text(PLAY.x + 24 + 118, PLAY.y + 28, trendArrow, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "15px",
+        color: css(trendColor),
+        fontStyle: "bold",
+      })
+      .setDepth(5);
+    if (trend !== 0) {
+      this.tweens.add({
+        targets: arrow,
+        y: PLAY.y + 28 + (trend > 0 ? -3 : 3),
+        duration: 480,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    }
+    if (trend !== 0) {
+      this.add
+        .text(PLAY.x + 24 + 138, PLAY.y + 30, `${trend > 0 ? "+" : ""}${trend}`, {
+          fontFamily: FONT_BODY,
+          fontSize: "13px",
+          color: css(trendColor),
+        })
+        .setDepth(5);
+    }
+
+    // Rank chip
+    if (p.rank > 0) {
+      this.add
+        .text(PLAY.x + PLAY.w - 24, PLAY.y + 28, `#${p.rank}`, {
+          fontFamily: FONT_DISPLAY,
+          fontSize: "15px",
+          color: css(COLORS.flagGold),
+          fontStyle: "bold",
+        })
+        .setOrigin(1, 0)
+        .setDepth(5);
+    }
+
+    // Stone
     this.add
-      .text(VIEW.W / 2, PLAY.y + 25, items.join("    "), {
+      .text(PLAY.x + 24, PLAY.y + 56, `Stone ${p.stone}`, {
         fontFamily: FONT_BODY,
         fontSize: "14px",
-        color: css(COLORS.parchment),
+        color: css(COLORS.parchmentLo),
       })
-      .setOrigin(0.5);
+      .setDepth(5);
+
+    // BIG shots left — urgency color when low
+    const shots = p.shotsLeft;
+    const urgency = shots <= 1 ? COLORS.tntRed : shots <= 2 ? COLORS.flagGold : COLORS.parchment;
+    const shotsNum = this.add
+      .text(PLAY.x + PLAY.w - 24, PLAY.y + 52, `${shots}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "28px",
+        color: css(urgency),
+        fontStyle: "bold",
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(5);
+    this.add
+      .text(PLAY.x + PLAY.w - 24 - shotsNum.width - 6, PLAY.y + 54, "shots left", {
+        fontFamily: FONT_BODY,
+        fontSize: "11px",
+        color: css(COLORS.parchmentLo),
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(5);
+
+    if (shots <= 2 && shots > 0) {
+      this.tweens.add({
+        targets: shotsNum,
+        scale: 1.1,
+        duration: 400,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    } else if (shots === 0) {
+      this.add
+        .text(VIEW.W / 2, PLAY.y + 100, "No shots left today — defend & return", {
+          fontFamily: FONT_BODY,
+          fontSize: "12px",
+          color: css(COLORS.tntRed),
+        })
+        .setOrigin(0.5)
+        .setDepth(5);
+    }
   }
 
   private async loadPreview(): Promise<void> {
     try {
       const mine = await api.getMyKeep();
       if (!mine.keep) {
-        label(this, VIEW.W / 2, PLAY.y + PLAY.h / 2, "No keep yet - build one to defend your gem.", 15, COLORS.parchment)
+        label(this, VIEW.W / 2, PLAY.y + PLAY.h * 0.52, "No keep yet — build one to defend your gem.", 15, COLORS.parchment)
           .setWordWrapWidth(280)
           .setAlign("center");
+        // Ambient gem pulse even without a keep
+        this.drawAmbientGem();
         return;
       }
       store.profile.hasKeep = true;
       const sk = buildKeepSprites(this, mine.keep.layout);
-      this.tweens.add({ targets: sk.gemGlow, alpha: 0.5, duration: 1100, yoyo: true, repeat: -1 });
+      // Soft gem pulse
+      this.tweens.add({
+        targets: sk.gemGlow,
+        alpha: 0.55,
+        scale: 1.15,
+        duration: 1100,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+      // Soft parallax: pieces drift a hair with pointer, gem counter-drifts
+      const parallaxLayers: Phaser.GameObjects.GameObject[] = [
+        sk.gemSprite,
+        sk.gemGlow,
+        ...sk.pieces.map((p) => p.sprite),
+      ];
+      // Cache base positions
+      const bases = parallaxLayers.map((obj) => {
+        const img = obj as Phaser.GameObjects.Image | Phaser.GameObjects.Arc;
+        return { obj: img, x: img.x, y: img.y };
+      });
+      this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+        const dx = (pointer.x - VIEW.W / 2) / VIEW.W;
+        const dy = (pointer.y - VIEW.H / 2) / VIEW.H;
+        for (let i = 0; i < bases.length; i++) {
+          const b = bases[i]!;
+          // Gem moves opposite the pieces for a cheap diorama parallax
+          const depth = i < 2 ? -6 : 4;
+          b.obj.setPosition(b.x + dx * depth, b.y + dy * depth * 0.6);
+        }
+      });
     } catch (err) {
       console.error("[Home] preview load failed:", err);
+      this.drawAmbientGem();
     }
+  }
+
+  private drawAmbientGem(): void {
+    const cx = VIEW.W / 2;
+    const cy = PLAY.y + PLAY.h * 0.48;
+    const glow = this.add.circle(cx, cy, 34, COLORS.gemGlow, 0.2).setDepth(3);
+    const gem = this.add.image(cx, cy, "tex-gem").setDepth(4).setScale(1.2);
+    this.tweens.add({
+      targets: glow,
+      alpha: 0.45,
+      scale: 1.3,
+      duration: 1200,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+    this.tweens.add({
+      targets: gem,
+      y: cy - 6,
+      duration: 1400,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
   }
 
   private drawButtons(): void {
     const unread = store.profile.unreadRaids;
     const shotsLeft = store.profile.shotsLeft;
+    const hasKeep = store.profile.hasKeep;
 
     // Animated "N RAIDS OVERNIGHT" badge when the night report is waiting
     if (unread > 0) {
-      const badgeY = PLAY.y + 58;
+      const badgeY = PLAY.y + 108;
       const badgeBg = this.add.graphics().setDepth(8);
       badgeBg.fillStyle(COLORS.tntRed, 1);
-      badgeBg.fillRoundedRect(VIEW.W / 2 - 110, badgeY - 16, 220, 32, 10);
-      badgeBg.lineStyle(2, COLORS.flagGold, 0.85);
-      badgeBg.strokeRoundedRect(VIEW.W / 2 - 110, badgeY - 16, 220, 32, 10);
+      badgeBg.fillRoundedRect(VIEW.W / 2 - 118, badgeY - 18, 236, 36, 10);
+      badgeBg.lineStyle(2, COLORS.flagGold, 0.9);
+      badgeBg.strokeRoundedRect(VIEW.W / 2 - 118, badgeY - 18, 236, 36, 10);
 
       const badgeTxt = this.add
         .text(VIEW.W / 2, badgeY, `${unread} RAID${unread === 1 ? "" : "S"} OVERNIGHT`, {
@@ -83,11 +240,9 @@ export class Home extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(9);
 
-      // Bounce until opened (tapping the badge opens Night Report)
-      const bounceTargets = [badgeBg, badgeTxt];
       this.tweens.add({
-        targets: bounceTargets,
-        y: "+=6",
+        targets: [badgeBg, badgeTxt],
+        y: "+=5",
         duration: 380,
         yoyo: true,
         repeat: -1,
@@ -103,61 +258,89 @@ export class Home extends Phaser.Scene {
       });
 
       const hit = this.add
-        .rectangle(VIEW.W / 2, badgeY, 220, 36, 0x000000, 0.001)
+        .rectangle(VIEW.W / 2, badgeY, 236, 40, 0x000000, 0.001)
         .setDepth(10)
         .setInteractive({ useHandCursor: true });
       hit.on("pointerup", () => this.scene.start("NightReport"));
     }
 
-    // Primary CTA: "RAID A KEEP" with subtle pulse when raids remain
-    const raidLabel = shotsLeft > 0 ? "RAID A KEEP" : "RAID";
-    const raidBtn = button(this, VIEW.W / 2, HUD_Y + 40, raidLabel, () => this.startRaid(), {
-      icon: "tex-sword",
-      w: 300,
-    });
-    if (shotsLeft > 0) {
-      this.tweens.add({
-        targets: raidBtn,
-        scale: 1.045,
-        duration: 900,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.easeInOut",
-      });
-    }
+    // CTA hierarchy: unread → Night Report is primary; else RAID A KEEP pulses
+    const primaryY = HUD_Y + 36;
+    const secondaryY = HUD_Y + 94;
+    const tertiaryY = HUD_Y + 148;
 
-    button(this, VIEW.W / 2 - 78, HUD_Y + 96, "EDIT KEEP", () => this.scene.start("KeepEditor", { guided: !store.profile.hasKeep }), {
-      w: 142,
-      fill: COLORS.parchmentLo,
-      size: 15,
-    });
-    const nr = button(this, VIEW.W / 2 + 78, HUD_Y + 96, unread > 0 ? `REPORT (${unread})` : "REPORT", () => this.scene.start("NightReport"), {
-      w: 142,
-      fill: unread > 0 ? COLORS.tntRed : COLORS.parchmentLo,
-      textColor: unread > 0 ? COLORS.parchment : COLORS.ink,
-      size: 15,
-    });
-    nr.setDepth(5);
     if (unread > 0) {
+      // PRIMARY: Night Report
+      const nr = button(this, VIEW.W / 2, primaryY, `WATCH NIGHT REPORT`, () => this.scene.start("NightReport"), {
+        w: 300,
+        fill: COLORS.tntRed,
+        textColor: COLORS.parchment,
+        icon: "tex-sword",
+      });
       this.tweens.add({
         targets: nr,
         scale: 1.06,
-        duration: 500,
+        duration: 520,
         yoyo: true,
         repeat: -1,
         ease: "Sine.easeInOut",
       });
+
+      // Secondary: Raid
+      const raidLabel = shotsLeft > 0 ? "RAID A KEEP" : "RAID (0 LEFT)";
+      button(this, VIEW.W / 2, secondaryY, raidLabel, () => this.startRaid(), {
+        w: 300,
+        fill: COLORS.flagGold,
+        size: 16,
+      });
+    } else {
+      // PRIMARY: RAID A KEEP with pulse when shots remain
+      const raidLabel = shotsLeft > 0 ? "RAID A KEEP" : "RAID (0 LEFT)";
+      const raidBtn = button(this, VIEW.W / 2, primaryY, raidLabel, () => this.startRaid(), {
+        icon: "tex-sword",
+        w: 300,
+        fill: shotsLeft > 0 ? COLORS.flagGold : COLORS.stoneGrey,
+      });
+      if (shotsLeft > 0) {
+        this.tweens.add({
+          targets: raidBtn,
+          scale: 1.05,
+          duration: 860,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut",
+        });
+      }
+
+      // Secondary report (quiet)
+      button(this, VIEW.W / 2, secondaryY, "NIGHT REPORT", () => this.scene.start("NightReport"), {
+        w: 300,
+        fill: COLORS.parchmentLo,
+        size: 15,
+      });
     }
-    button(this, VIEW.W / 2, HUD_Y + 150, "LEADERBOARD", () => this.scene.start("Leaderboard"), {
-      w: 300,
+
+    // Tertiary row: EDIT + LEADERBOARD
+    button(this, VIEW.W / 2 - 78, tertiaryY, "EDIT KEEP", () => this.scene.start("KeepEditor", { guided: !hasKeep }), {
+      w: 142,
+      h: 40,
+      fill: COLORS.parchmentLo,
+      size: 14,
+    });
+    button(this, VIEW.W / 2 + 78, tertiaryY, "RANKS", () => this.scene.start("Leaderboard"), {
+      w: 142,
       h: 40,
       fill: COLORS.woodFrameHi,
       textColor: COLORS.parchment,
-      size: 16,
+      size: 14,
     });
   }
 
   private async startRaid(): Promise<void> {
+    if (store.profile.shotsLeft <= 0) {
+      toast("No shots left today. Come back tomorrow.");
+      return;
+    }
     try {
       const target = await api.matchmake();
       store.raidTarget = target.keep;

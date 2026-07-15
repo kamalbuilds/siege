@@ -7,6 +7,7 @@ import * as Phaser from "phaser";
 import { showToast } from "@devvit/web/client";
 import { COLORS, css, FONT_DISPLAY, FONT_BODY } from "./palette";
 import { VIEW, PLAY, TITLE_STRIP_H, HUD_Y } from "./geom";
+import { sfx } from "./sfx";
 
 export function toast(msg: string): void {
   try {
@@ -118,6 +119,8 @@ export function button(
   c.on("pointerover", () => scene.tweens.add({ targets: c, scale: 1.05, duration: 90 }));
   c.on("pointerout", () => scene.tweens.add({ targets: c, scale: 1, duration: 90 }));
   c.on("pointerdown", () => {
+    sfx.unlock();
+    sfx.click();
     scene.tweens.add({ targets: c, scale: 0.94, duration: 60, yoyo: true });
     onClick();
   });
