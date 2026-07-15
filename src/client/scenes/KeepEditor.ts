@@ -13,6 +13,7 @@ import { paintBackground, title, label, button, toast, COLORS, css, FONT_BODY, F
 import { layoutCost, suggestedLayout, clampToPlay, randomSeed, MIN_PIECES, TRAY_ORDER } from "../lib/layouts";
 import { store } from "../lib/store";
 import { api } from "../lib/net";
+import { markMission } from "../../shared/rewards";
 
 type EditData = { guided?: boolean };
 type Placed = { kind: PieceKind; sprite: Phaser.GameObjects.Image; angle: number };
@@ -526,9 +527,10 @@ export class KeepEditor extends Phaser.Scene {
       const resp = await api.putKeep(layout);
       store.profile.hasKeep = true;
       this.budget = resp.keep.budget;
-      // Green flash victory
+      markMission("fortify");
+      // Green flash victory + fortify mission clear
       this.flashScreen(COLORS.boardFeltHi);
-      toast("Keep published! Others can raid it now.");
+      toast("Keep published! Fortify mission cleared.");
       this.time.delayedCall(380, () => this.scene.start("Home"));
     } catch (err) {
       console.error("[KeepEditor] publish failed:", err);

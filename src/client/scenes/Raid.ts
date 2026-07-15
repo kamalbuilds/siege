@@ -36,6 +36,13 @@ import { store } from "../lib/store";
 import { api } from "../lib/net";
 import { sfx } from "../lib/sfx";
 import {
+  raidStars,
+  raidPoints,
+  starGlyphs,
+  markMission,
+  coachingTip,
+} from "../../shared/rewards";
+import {
   buildBragCopy,
   formatUser,
   generateRaidOneLiner,
@@ -1761,9 +1768,9 @@ export class Raid extends Phaser.Scene {
     dim.fillRect(0, 0, VIEW.W, VIEW.H);
     layer.add(dim);
 
-    // Card plate
+    // Card plate (taller for stars / coaching tip reward layer)
     const cardW = 320;
-    const cardH = 340;
+    const cardH = 400;
     const cx = VIEW.W / 2;
     const cy = VIEW.H * 0.46;
     const plate = this.add.graphics();
@@ -1823,10 +1830,52 @@ export class Raid extends Phaser.Scene {
     layer.add(line);
 
     const sign = input.ratingDelta >= 0 ? "+" : "";
-    const meta = this.add
-      .text(cx, cy + 72, `+${loot} Stone  ·  rating ${sign}${input.ratingDelta}`, {
+    const stars = raidStars({
+      breached: input.breached,
+      gemHpEnd: input.gemHpEnd,
+      gemMaxHp: input.gemMaxHp,
+      shotsUsed: input.shotsUsed,
+    });
+    const pts = raidPoints({
+      breached: input.breached,
+      gemHpEnd: input.gemHpEnd,
+      gemMaxHp: input.gemMaxHp,
+      loot,
+      ratingDelta: input.ratingDelta,
+      stars,
+    });
+    markMission("scout");
+    if (input.breached) markMission("breach");
+    if (!input.defenderIsAi) markMission("revenge");
+    const tip = coachingTip({
+      breached: input.breached,
+      gemHpEnd: input.gemHpEnd,
+      gemMaxHp: input.gemMaxHp,
+    });
+    const starsLabel = this.add
+      .text(cx, cy + 58, `${starGlyphs(stars)}   ${pts} PTS`, {
         fontFamily: FONT_DISPLAY,
-        fontSize: "14px",
+        fontSize: "18px",
+        color: css(COLORS.flagGold),
+        fontStyle: "bold",
+      })
+      .setOrigin(0.5);
+    layer.add(starsLabel);
+    const tipLabel = this.add
+      .text(cx, cy + 86, tip, {
+        fontFamily: FONT_BODY,
+        fontSize: "12px",
+        color: css(COLORS.woodFrame),
+        align: "center",
+        wordWrap: { width: cardW - 36 },
+      })
+      .setOrigin(0.5);
+    layer.add(tipLabel);
+
+    const meta = this.add
+      .text(cx, cy + 112, `+${loot} Stone  ·  rating ${sign}${input.ratingDelta}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "13px",
         color: css(COLORS.woodFrame),
       })
       .setOrigin(0.5);
@@ -1861,10 +1910,13 @@ export class Raid extends Phaser.Scene {
       },
     });
 
-    if (input.breached) {
+    // Confetti on any real progress, not only full breach
+    if (input.breached || stars >= 2) {
       this.spawnConfettiBurst(cx, cy - 100);
       this.time.delayedCall(400, () => this.spawnConfettiBurst(cx - 40, cy - 40));
       this.time.delayedCall(650, () => this.spawnConfettiBurst(cx + 50, cy - 60));
+    } else if (stars >= 1) {
+      this.spawnConfettiBurst(cx, cy - 60);
     }
 
     // Hold highlight 2.5s then fade to outcome CTAs (COPY BRAG still works until destroy)

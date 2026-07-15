@@ -11,6 +11,7 @@ import { buildKeepSprites } from "../lib/keep";
 import { store, type RevengeTarget } from "../lib/store";
 import { api } from "../lib/net";
 import { formatUser } from "../lib/viral";
+import { SIEGE_MISSIONS, loadMissionProgress } from "../../shared/rewards";
 
 /** Min one-thumb tap size (iOS HIG / Android). */
 const TAP_MIN = 44;
@@ -31,10 +32,33 @@ export class Home extends Phaser.Scene {
     this.drawNightRatingBanner();
     this.drawMostWanted();
     this.drawButtons();
+    this.drawDailyMissions();
     this.loadPreview();
     // Snapshot after paint so next session can trend against this one
     store.snapshotRating();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.closeFriendRaidForm());
+  }
+
+  /** Today's levels strip: scout / breach / fortify / revenge. */
+  private drawDailyMissions(): void {
+    const progress = loadMissionProgress();
+    const y = HUD_Y + 200;
+    label(this, VIEW.W / 2, y - 14, "TODAY'S LEVELS", 11, COLORS.woodFrame);
+    let x = 28;
+    for (const m of SIEGE_MISSIONS) {
+      const done = progress[m.id];
+      const chip = this.add
+        .text(x, y, `${done ? "✓" : "○"} ${m.label}`, {
+          fontFamily: FONT_BODY,
+          fontSize: "11px",
+          color: css(done ? COLORS.boardFeltHi : COLORS.parchmentLo),
+          backgroundColor: done ? "#2a4a35" : "#3a2a22",
+          padding: { x: 6, y: 4 },
+        })
+        .setDepth(20);
+      x += chip.width + 8;
+      if (x > VIEW.W - 20) break;
+    }
   }
 
   /** Subtle parchment dust / grit floating over the felt (atmosphere only). */
