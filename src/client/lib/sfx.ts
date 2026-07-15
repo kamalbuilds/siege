@@ -273,17 +273,19 @@ class SfxEngine {
     this.tone({ type: "triangle", freq: 659, duration: 0.16, gain: 0.12, delay: 0.16 });
   }
 
-  /** Near-miss tick. */
+  /** Near-miss tick (descending sting so SO CLOSE / NEAR MISS reads). */
   nearMiss(): void {
     this.unlock();
-    this.tone({ type: "sine", freq: 720, freqEnd: 480, duration: 0.12, gain: 0.1 });
+    this.tone({ type: "sine", freq: 820, freqEnd: 420, duration: 0.14, gain: 0.12 });
+    this.tone({ type: "triangle", freq: 540, freqEnd: 300, duration: 0.1, gain: 0.06, delay: 0.04 });
   }
 
-  /** Perfect angle ping. */
+  /** Perfect angle ping (bright two-tone + high sparkle). */
   perfect(): void {
     this.unlock();
-    this.tone({ type: "sine", freq: 880, duration: 0.08, gain: 0.12 });
-    this.tone({ type: "sine", freq: 1320, duration: 0.14, gain: 0.1, delay: 0.06 });
+    this.tone({ type: "sine", freq: 880, duration: 0.08, gain: 0.13 });
+    this.tone({ type: "sine", freq: 1320, duration: 0.14, gain: 0.11, delay: 0.05 });
+    this.tone({ type: "triangle", freq: 1760, duration: 0.1, gain: 0.07, delay: 0.1 });
   }
 }
 

@@ -68,6 +68,10 @@ type Projectile = {
   trailPts: { x: number; y: number }[];
   minGemDist: number;
   scoredNearMiss: boolean;
+  /** True when release aim predicted a gem-lane skim (PERFECT_PX). */
+  perfectAngle: boolean;
+  /** Gold spark trail emitter for perfect-angle shots (stopped on sleep). */
+  sparkEmitter: Phaser.GameObjects.Particles.ParticleEmitter | undefined;
 };
 
 export type RaidData = { keep: Keep; firstSession?: boolean; isRevenge?: boolean };
@@ -537,7 +541,17 @@ export class Raid extends Phaser.Scene {
   }
 
   /** Floating micro-callout (NEAR MISS / PERFECT ANGLE / damage). */
-  private floatCallout(x: number, y: number, text: string, color: number, size = 20): void {
+  private floatCallout(
+    x: number,
+    y: number,
+    text: string,
+    color: number,
+    size = 20,
+    opts?: { peakScale?: number; holdMs?: number; rise?: number }
+  ): void {
+    const peakScale = opts?.peakScale ?? 1.15;
+    const holdMs = opts?.holdMs ?? 280;
+    const rise = opts?.rise ?? 18;
     const t = this.add
       .text(x, y, text, {
         fontFamily: FONT_DISPLAY,
@@ -545,30 +559,66 @@ export class Raid extends Phaser.Scene {
         color: css(color),
         fontStyle: "bold",
         stroke: css(COLORS.ink),
-        strokeThickness: 4,
+        strokeThickness: Math.max(4, Math.round(size * 0.18)),
       })
       .setOrigin(0.5)
       .setDepth(42)
-      .setScale(0.6)
+      .setScale(0.55)
       .setAlpha(0);
     this.tweens.add({
       targets: t,
       alpha: 1,
-      scale: 1.15,
-      y: y - 18,
-      duration: 220,
+      scale: peakScale,
+      y: y - rise,
+      duration: 240,
       ease: "Back.out",
       onComplete: () => {
         this.tweens.add({
           targets: t,
           alpha: 0,
-          y: t.y - 28,
-          scale: 1,
-          duration: 480,
-          delay: 280,
+          y: t.y - 32,
+          scale: peakScale * 0.92,
+          duration: 520,
+          delay: holdMs,
           onComplete: () => t.destroy(),
         });
       },
+    });
+  }
+
+  /** Brief camera pan nudge (near-miss juice; restores scroll after). */
+  private cameraNudge(intensity = 6, ms = 90): void {
+    const cam = this.cameras.main;
+    const ox = cam.scrollX;
+    const oy = cam.scrollY;
+    const dx = Phaser.Math.Between(-1, 1) || 1;
+    const dy = Phaser.Math.Between(-1, 1) || -1;
+    cam.scrollX = ox + dx * intensity;
+    cam.scrollY = oy + dy * (intensity * 0.55);
+    this.tweens.add({
+      targets: cam,
+      scrollX: ox,
+      scrollY: oy,
+      duration: ms,
+      ease: "Sine.easeOut",
+    });
+  }
+
+  /** Small gold spark pop at a world point (near-miss / perfect sting). */
+  private emitGoldSparkPop(x: number, y: number, count = 14): void {
+    if (!this.textures.exists("tex-spark")) return;
+    const spark = this.add.particles(x, y, "tex-spark", {
+      speed: { min: 40, max: 140 },
+      lifespan: 420,
+      quantity: count,
+      scale: { start: 1.2, end: 0 },
+      tint: [COLORS.flagGold, 0xffe08a, 0xffffff, COLORS.parchment],
+      emitting: false,
+    });
+    spark.setDepth(44);
+    spark.explode(count);
+    this.time.delayedCall(600, () => {
+      if (spark.active) spark.destroy();
     });
   }
 
@@ -660,11 +710,12 @@ export class Raid extends Phaser.Scene {
       this.stretchPower = 0;
       return;
     }
-    this.maybePerfectAngle(sx, sy);
-    this.launch(sx, sy);
+    const perfect = this.maybePerfectAngle(sx, sy);
+    this.launch(sx, sy, perfect);
   }
 
-  private maybePerfectAngle(sx: number, sy: number): void {
+  /** Predict gem-lane skim on release. Returns true when within PERFECT_PX. */
+  private maybePerfectAngle(sx: number, sy: number): boolean {
     const v = this.launchVelocity(sx, sy);
     // sample predicted arc for closest approach to gem
     let px = this.anchor.x;
@@ -682,10 +733,19 @@ export class Raid extends Phaser.Scene {
       if (d < minD) minD = d;
       if (py > PLAY.y + PLAY.h + 40 || px < PLAY.x - 40 || px > PLAY.x + PLAY.w + 40) break;
     }
-    if (minD <= PERFECT_PX) {
-      sfx.perfect();
-      this.floatCallout(VIEW.W / 2, PLAY.y + 56, "PERFECT ANGLE", COLORS.flagGold, 24);
-    }
+    if (minD > PERFECT_PX) return false;
+
+    sfx.perfect();
+    this.floatCallout(VIEW.W / 2, PLAY.y + 52, "PERFECT ANGLE", COLORS.flagGold, 30, {
+      peakScale: 1.35,
+      holdMs: 420,
+      rise: 22,
+    });
+    this.cameraZoomPunch(1.05, 55, 140);
+    this.emitGoldSparkPop(this.anchor.x, this.anchor.y - 8, 18);
+    // Soft gold flash so the callout reads even on busy boards
+    this.screenFlash(COLORS.flagGold, 0.22, 110);
+    return true;
   }
 
   private launchVelocity(sx: number, sy: number): { x: number; y: number } {
@@ -821,7 +881,7 @@ export class Raid extends Phaser.Scene {
     g.lineBetween(x - 4, y, x + barW + 4, y);
   }
 
-  private launch(sx: number, sy: number): void {
+  private launch(sx: number, sy: number, perfectAngle = false): void {
     const v = this.launchVelocity(sx, sy);
     const power = Math.min(1, Math.hypot(v.x, v.y) / MAX_LAUNCH_SPEED);
     sfx.launch(power);
@@ -830,7 +890,9 @@ export class Raid extends Phaser.Scene {
     if (!this.looseFired) {
       this.looseFired = true;
       showTitleStamp(this, "LOOSE!", COLORS.flagGold, { size: 58, holdMs: 380, y: VIEW.H * 0.32 });
-      this.cameraZoomPunch(1.07, 70, 150);
+      // Avoid stacking zoom punches if this shot is also perfect-angle
+      if (!perfectAngle) this.cameraZoomPunch(1.07, 70, 150);
+      else this.cameraZoomPunch(1.09, 70, 170);
     }
 
     const bodyId = 500 + this.shotsUsed;
@@ -843,6 +905,26 @@ export class Raid extends Phaser.Scene {
     this.matter.body.setVelocity(body, v);
     const sprite = this.add.image(this.anchor.x, this.anchor.y, "tex-stone").setDepth(14);
     const trail = this.add.graphics().setDepth(13);
+
+    // Perfect-angle shots get a live gold spark trail for the full flight
+    let sparkEmitter: Phaser.GameObjects.Particles.ParticleEmitter | undefined;
+    if (perfectAngle && this.textures.exists("tex-spark")) {
+      sparkEmitter = this.add.particles(this.anchor.x, this.anchor.y, "tex-spark", {
+        speed: { min: 12, max: 48 },
+        lifespan: { min: 220, max: 380 },
+        frequency: 28,
+        quantity: 2,
+        scale: { start: 1.05, end: 0 },
+        alpha: { start: 0.95, end: 0 },
+        tint: [COLORS.flagGold, 0xffe08a, 0xffffff, COLORS.parchment],
+        angle: { min: 0, max: 360 },
+        gravityY: 20,
+        blendMode: "ADD",
+        follow: sprite,
+      });
+      sparkEmitter.setDepth(15);
+    }
+
     this.projectiles.push({
       bodyId,
       body,
@@ -851,6 +933,8 @@ export class Raid extends Phaser.Scene {
       trailPts: [],
       minGemDist: Infinity,
       scoredNearMiss: false,
+      perfectAngle,
+      sparkEmitter,
     });
 
     if (!this.recordingActive) {
@@ -1365,20 +1449,44 @@ export class Raid extends Phaser.Scene {
       const dist = Math.hypot(x - gx, y - gy);
       if (dist < pr.minGemDist) pr.minGemDist = dist;
 
+      // Stop gold spark trail once the stone settles or leaves the playfield
+      if (pr.sparkEmitter?.active) {
+        const outOfPlay = y > PLAY.y + PLAY.h + 60 || x < PLAY.x - 80 || x > PLAY.x + PLAY.w + 80;
+        if (pr.body.isSleeping || outOfPlay) {
+          const em = pr.sparkEmitter;
+          em.stop();
+          pr.sparkEmitter = undefined;
+          this.time.delayedCall(420, () => {
+            if (em.active) em.destroy();
+          });
+        }
+      }
+
       pr.trailPts.push({ x, y });
       if (pr.trailPts.length > TRAIL_MAX) pr.trailPts.shift();
 
       const g = pr.trail;
       g.clear();
       const pts = pr.trailPts;
+      const perfect = pr.perfectAngle;
       for (let i = 1; i < pts.length; i++) {
         const a = i / pts.length;
         const prev = pts[i - 1]!;
         const cur = pts[i]!;
-        g.lineStyle(2 + a * 4, COLORS.flagGold, 0.15 + a * 0.55);
-        g.lineBetween(prev.x, prev.y, cur.x, cur.y);
-        g.fillStyle(COLORS.parchment, 0.1 + a * 0.35);
-        g.fillCircle(cur.x, cur.y, 1.5 + a * 2);
+        if (perfect) {
+          // Brighter gold ribbon for perfect-angle shots
+          g.lineStyle(3.5 + a * 6, 0xffe08a, 0.22 + a * 0.55);
+          g.lineBetween(prev.x, prev.y, cur.x, cur.y);
+          g.lineStyle(1.6 + a * 3.2, COLORS.flagGold, 0.35 + a * 0.6);
+          g.lineBetween(prev.x, prev.y, cur.x, cur.y);
+          g.fillStyle(0xffffff, 0.2 + a * 0.45);
+          g.fillCircle(cur.x, cur.y, 2 + a * 2.8);
+        } else {
+          g.lineStyle(2 + a * 4, COLORS.flagGold, 0.15 + a * 0.55);
+          g.lineBetween(prev.x, prev.y, cur.x, cur.y);
+          g.fillStyle(COLORS.parchment, 0.1 + a * 0.35);
+          g.fillCircle(cur.x, cur.y, 1.5 + a * 2);
+        }
       }
     }
   }
@@ -1391,14 +1499,19 @@ export class Raid extends Phaser.Scene {
       if (pr.minGemDist <= NEAR_MISS_PX && pr.minGemDist > 8) {
         pr.scoredNearMiss = true;
         sfx.nearMiss();
-        const labelText = pr.minGemDist <= PERFECT_PX + 6 ? "SO CLOSE!" : "NEAR MISS";
-        this.floatCallout(
-          Math.min(PLAY.x + PLAY.w - 40, Math.max(PLAY.x + 40, pr.body.position.x)),
-          Math.min(PLAY.y + PLAY.h - 40, Math.max(PLAY.y + 40, pr.body.position.y)),
-          labelText,
-          COLORS.flagGold,
-          22
-        );
+        const soClose = pr.minGemDist <= PERFECT_PX + 6;
+        const labelText = soClose ? "SO CLOSE!" : "NEAR MISS";
+        const fx = Math.min(PLAY.x + PLAY.w - 40, Math.max(PLAY.x + 40, pr.body.position.x));
+        const fy = Math.min(PLAY.y + PLAY.h - 40, Math.max(PLAY.y + 40, pr.body.position.y));
+        this.floatCallout(fx, fy, labelText, COLORS.flagGold, soClose ? 32 : 26, {
+          peakScale: soClose ? 1.4 : 1.25,
+          holdMs: soClose ? 400 : 320,
+          rise: 26,
+        });
+        // Brief camera nudge + gold spark sting so the miss reads as intentional juice
+        this.cameraNudge(soClose ? 8 : 5, soClose ? 110 : 90);
+        this.cameras.main.shake(soClose ? 100 : 70, soClose ? 0.006 : 0.004);
+        this.emitGoldSparkPop(fx, fy - 10, soClose ? 16 : 10);
       }
     }
   }
