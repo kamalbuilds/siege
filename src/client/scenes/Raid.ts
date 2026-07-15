@@ -4,8 +4,8 @@
  * and 20Hz replay recording. On finish it POSTs the packed replay + claimed
  * result to /api/raid-result (server recomputes loot/rating).
  *
- * Juice layer: procedural SFX, hit-stop, projectile trails, glowing aim arc,
- * gem threshold flash, near-miss callouts, loot-fly end sequence.
+ * Juice layer: trajectory ghost dots, power meter + rubber band, LOOSE stamp,
+ * gem proximity hum, combo counter, hit-stop, trails, near-miss, loot-fly.
  *
  * Coordinate note: bodies live in SCREEN space, but every recorded shot origin
  * and body sample is converted to KEEP-LOCAL (toLocal) so it matches the frozen
@@ -53,6 +53,12 @@ const NEAR_MISS_PX = 38; // closest approach under this without gem hit → NEAR
 const PERFECT_PX = 18; // release aim points near gem lane → PERFECT ANGLE
 const GEM_THRESHOLDS = [2, 1, 0] as const;
 const TRAIL_MAX = 14;
+const GHOST_DOTS = 11; // ballistic preview samples while aiming
+const GHOST_SUBSTEPS = 4; // physics steps between each ghost dot
+const GEM_HUM_PX = 80; // proximity for gem pulse ring + vignette
+const POWER_GREEN = 0x5a9e5a;
+const POWER_YELLOW = 0xe0a83b;
+const POWER_RED = 0xc6503c;
 
 type Projectile = {
   bodyId: number;
@@ -84,6 +90,12 @@ export class Raid extends Phaser.Scene {
   private hitStopUntil = 0;
   private gemHitThisShot = false;
   private stretchPower = 0;
+  /** True after the first successful launch of this raid (session LOOSE stamp). */
+  private looseFired = false;
+  /** Distinct piece/entity ids hit during the current projectile flight. */
+  private readonly shotHitIds = new Set<string>();
+  private lastComboShown = 0;
+  private gemHumStrength = 0;
 
   private projectiles: Projectile[] = [];
   private pendingExplosions: PieceEntity[] = [];
@@ -92,7 +104,11 @@ export class Raid extends Phaser.Scene {
   private loadedStone!: Phaser.GameObjects.Image;
   private aimG!: Phaser.GameObjects.Graphics;
   private aimGlowG!: Phaser.GameObjects.Graphics;
+  private powerMeterG!: Phaser.GameObjects.Graphics;
+  private gemHumG!: Phaser.GameObjects.Graphics;
+  private vignetteG!: Phaser.GameObjects.Graphics;
   private flashG!: Phaser.GameObjects.Graphics;
+  private comboText: Phaser.GameObjects.Text | undefined;
   private hpBar!: HpBar;
   private readonly pips: Phaser.GameObjects.Image[] = [];
   private noteText: Phaser.GameObjects.Text | undefined;
@@ -134,6 +150,11 @@ export class Raid extends Phaser.Scene {
     this.hitStopUntil = 0;
     this.gemHitThisShot = false;
     this.stretchPower = 0;
+    this.looseFired = false;
+    this.shotHitIds.clear();
+    this.lastComboShown = 0;
+    this.gemHumStrength = 0;
+    this.comboText = undefined;
     this.crossedThresholds.clear();
     this.tntExplosions = 0;
     this.flipperHits = 0;
@@ -165,6 +186,9 @@ export class Raid extends Phaser.Scene {
 
     this.aimGlowG = this.add.graphics().setDepth(14);
     this.aimG = this.add.graphics().setDepth(15);
+    this.powerMeterG = this.add.graphics().setDepth(15);
+    this.gemHumG = this.add.graphics().setDepth(12);
+    this.vignetteG = this.add.graphics().setDepth(49).setAlpha(0);
     this.flashG = this.add.graphics().setDepth(50).setAlpha(0);
     this.loadedStone = this.add.image(this.anchor.x, this.anchor.y, "tex-stone").setDepth(16).setVisible(false);
 
@@ -218,6 +242,9 @@ export class Raid extends Phaser.Scene {
     if (this.ended || this.shotsUsed >= PROJECTILES_PER_RAID) return;
     this.canAim = true;
     this.gemHitThisShot = false;
+    this.shotHitIds.clear();
+    this.lastComboShown = 0;
+    this.clearGemHum();
     this.loadedStone.setPosition(this.anchor.x, this.anchor.y).setVisible(true).setScale(1);
     if (this.shotsUsed === 0 && !this.hintText) {
       this.hintText = label(this, this.anchor.x + 30, this.anchor.y + 40, "drag back & release", 13, COLORS.flagGold).setDepth(
@@ -460,6 +487,7 @@ export class Raid extends Phaser.Scene {
     const stretch = Math.hypot(sx - this.anchor.x, sy - this.anchor.y);
     this.aimG.clear();
     this.aimGlowG.clear();
+    this.powerMeterG.clear();
     if (stretch < 12) {
       this.loadedStone.setPosition(this.anchor.x, this.anchor.y);
       this.stretchPower = 0;
@@ -508,59 +536,135 @@ export class Raid extends Phaser.Scene {
     const v = this.launchVelocity(sx, sy);
     const g = this.aimG;
     const glow = this.aimGlowG;
+    const meter = this.powerMeterG;
     g.clear();
     glow.clear();
+    meter.clear();
 
     const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 110);
     const bright = this.shotsUsed === 0;
     const power = this.stretchPower;
+    const powerCol = this.powerColor(power);
 
-    // soft glow bands behind elastic
-    glow.lineStyle(10, COLORS.flagGold, 0.12 * pulse);
-    glow.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
-    glow.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
-    glow.lineStyle(6, COLORS.gemGlow, 0.18 * pulse * (0.4 + power));
-    glow.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
-    glow.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
+    // Fork posts at sling origin
+    const leftPegX = this.anchor.x - 14;
+    const rightPegX = this.anchor.x + 14;
+    const pegY = this.anchor.y - 10;
+    glow.fillStyle(COLORS.woodFrameHi, 0.55);
+    glow.fillCircle(leftPegX, pegY, 4.5);
+    glow.fillCircle(rightPegX, pegY, 4.5);
+    g.fillStyle(COLORS.woodFrameLo, 1);
+    g.fillCircle(leftPegX, pegY, 3.2);
+    g.fillCircle(rightPegX, pegY, 3.2);
 
-    // elastic strands (thicker when stretched)
-    const strandW = 3 + power * 2.5;
+    // Soft glow bands behind elastic rubber
+    glow.lineStyle(12 + power * 6, powerCol, 0.1 * pulse * (0.5 + power));
+    glow.lineBetween(leftPegX, pegY, sx, sy);
+    glow.lineBetween(rightPegX, pegY, sx, sy);
+    glow.lineStyle(7, COLORS.gemGlow, 0.16 * pulse * (0.35 + power));
+    glow.lineBetween(leftPegX, pegY, sx, sy);
+    glow.lineBetween(rightPegX, pegY, sx, sy);
+
+    // Elastic rubber strands (thicker + warmer as pull grows)
+    const strandW = 3.2 + power * 3.2;
+    g.lineStyle(strandW + 1.5, COLORS.ink, 0.35);
+    g.lineBetween(leftPegX, pegY, sx, sy);
+    g.lineBetween(rightPegX, pegY, sx, sy);
     g.lineStyle(strandW, COLORS.woodFrameLo, 1);
-    g.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
-    g.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
-    g.lineStyle(1.5, COLORS.flagGold, 0.35 + power * 0.4);
-    g.lineBetween(this.anchor.x - 12, this.anchor.y - 8, sx, sy);
-    g.lineBetween(this.anchor.x + 12, this.anchor.y - 8, sx, sy);
+    g.lineBetween(leftPegX, pegY, sx, sy);
+    g.lineBetween(rightPegX, pegY, sx, sy);
+    g.lineStyle(1.8, powerCol, 0.4 + power * 0.5);
+    g.lineBetween(leftPegX, pegY, sx, sy);
+    g.lineBetween(rightPegX, pegY, sx, sy);
 
-    // predictive arc: more samples, glow underlay + solid dots
+    // Power meter: vertical stretch band near launch fork
+    this.drawPowerMeter(meter, power, powerCol, pulse);
+
+    // Trajectory ghost dots: ballistic preview with distance fade
     let px = this.anchor.x;
     let py = this.anchor.y;
     let vx = v.x;
     let vy = v.y;
-    const steps = bright ? 8 : 7;
-    for (let k = 0; k < steps; k++) {
-      for (let s = 0; s < 4; s++) {
+    for (let k = 0; k < GHOST_DOTS; k++) {
+      for (let s = 0; s < GHOST_SUBSTEPS; s++) {
         px += vx;
         py += vy;
         vy += GRAVITY_STEP;
       }
-      const fade = 1 - k * 0.1;
-      const r = (bright ? 5.5 : 4) * (1 - k * 0.06);
-      glow.fillStyle(bright ? COLORS.gemGlow : COLORS.flagGold, pulse * 0.35 * fade);
-      glow.fillCircle(px, py, r + 4);
-      g.fillStyle(bright ? COLORS.gemGlow : COLORS.parchment, pulse * fade);
+      // fade by distance along the arc (near = solid, far = ghost)
+      const t = k / Math.max(1, GHOST_DOTS - 1);
+      const fade = (1 - t) * (1 - t * 0.35);
+      const r = (bright ? 5.8 : 4.6) * (1 - t * 0.45);
+      const baseCol = bright ? COLORS.gemGlow : COLORS.parchment;
+      glow.fillStyle(powerCol, pulse * 0.28 * fade);
+      glow.fillCircle(px, py, r + 5);
+      g.fillStyle(baseCol, pulse * (0.55 + 0.45 * fade) * fade);
       g.fillCircle(px, py, r);
-      if (bright && k % 2 === 0) {
-        g.fillStyle(0xffffff, 0.35 * pulse * fade);
-        g.fillCircle(px - 1, py - 1, r * 0.35);
+      if (k % 2 === 0) {
+        g.fillStyle(0xffffff, 0.28 * pulse * fade);
+        g.fillCircle(px - 1.1, py - 1.1, r * 0.32);
       }
     }
+  }
+
+  /** Green → yellow → red fill based on pull strength. */
+  private powerColor(power: number): number {
+    if (power < 0.45) return POWER_GREEN;
+    if (power < 0.75) return POWER_YELLOW;
+    return POWER_RED;
+  }
+
+  /**
+   * Vertical power band left of the sling origin. Fills with stretch and
+   * color-shifts green→yellow→red so the thumb knows how hard the next shot is.
+   */
+  private drawPowerMeter(
+    g: Phaser.GameObjects.Graphics,
+    power: number,
+    powerCol: number,
+    pulse: number
+  ): void {
+    if (power < 0.04) return;
+    const barH = 72;
+    const barW = 10;
+    const x = this.anchor.x - 42;
+    const y = this.anchor.y - barH * 0.35;
+    const fillH = barH * Phaser.Math.Clamp(power, 0, 1);
+
+    // Track
+    g.fillStyle(COLORS.ink, 0.45);
+    g.fillRoundedRect(x - 1, y - 1, barW + 2, barH + 2, 4);
+    g.fillStyle(COLORS.woodFrameLo, 0.85);
+    g.fillRoundedRect(x, y, barW, barH, 3);
+    g.lineStyle(1.2, COLORS.woodFrameHi, 0.55);
+    g.strokeRoundedRect(x, y, barW, barH, 3);
+
+    // Fill from bottom
+    const fy = y + barH - fillH;
+    g.fillStyle(powerCol, 0.55 + 0.35 * pulse);
+    g.fillRoundedRect(x + 1.5, fy, barW - 3, fillH, 2);
+    // Hot tip glow
+    g.fillStyle(0xffffff, 0.18 * pulse * power);
+    g.fillRoundedRect(x + 2, fy, barW - 4, Math.min(10, fillH), 2);
+
+    // Cap notches at 50% / 100%
+    g.lineStyle(1, COLORS.parchment, 0.35);
+    g.lineBetween(x - 3, y + barH * 0.5, x + barW + 3, y + barH * 0.5);
+    g.lineStyle(1.4, powerCol, 0.5 + power * 0.4);
+    g.lineBetween(x - 4, y, x + barW + 4, y);
   }
 
   private launch(sx: number, sy: number): void {
     const v = this.launchVelocity(sx, sy);
     const power = Math.min(1, Math.hypot(v.x, v.y) / MAX_LAUNCH_SPEED);
     sfx.launch(power);
+
+    // First release of the raid: LOOSE! stamp + camera zoom punch
+    if (!this.looseFired) {
+      this.looseFired = true;
+      showTitleStamp(this, "LOOSE!", COLORS.flagGold, { size: 58, holdMs: 380, y: VIEW.H * 0.32 });
+      this.cameraZoomPunch(1.07, 70, 150);
+    }
 
     const bodyId = 500 + this.shotsUsed;
     const body = this.matter.add.circle(this.anchor.x, this.anchor.y, PROJECTILE_RADIUS, {
@@ -600,8 +704,210 @@ export class Raid extends Phaser.Scene {
     this.hintText = undefined;
     this.fadeTutorialHint();
     this.stretchPower = 0;
+    this.shotHitIds.clear();
+    this.lastComboShown = 0;
 
     this.tweens.add({ targets: sprite, scaleX: 1.45, scaleY: 0.65, duration: 80, yoyo: true });
+  }
+
+  /** Brief camera zoom punch for power fantasy (restores zoom after). */
+  private cameraZoomPunch(peak = 1.06, inMs = 70, outMs = 160): void {
+    const cam = this.cameras.main;
+    this.tweens.killTweensOf(cam);
+    cam.setZoom(1);
+    this.tweens.add({
+      targets: cam,
+      zoom: peak,
+      duration: inMs,
+      ease: "Quad.easeOut",
+      onComplete: () => {
+        this.tweens.add({
+          targets: cam,
+          zoom: 1,
+          duration: outMs,
+          ease: "Sine.easeOut",
+        });
+      },
+    });
+  }
+
+  /**
+   * Track multi-piece hits in one shot (wall chip + bastion + gem + tnt).
+   * At 2+ distinct targets, float a combo counter that climbs with the shot.
+   */
+  private registerComboHit(key: string): void {
+    if (this.ended || this.canAim || this.aiming) return;
+    if (this.shotHitIds.has(key)) return;
+    this.shotHitIds.add(key);
+    const count = this.shotHitIds.size;
+    if (count >= 2 && count > this.lastComboShown) {
+      this.lastComboShown = count;
+      this.showComboCounter(count);
+    }
+  }
+
+  private showComboCounter(count: number): void {
+    const label =
+      count >= 4 ? `x${count} CHAOS!` : count === 3 ? `x${count} COMBO!` : `x${count} COMBO`;
+    const color = count >= 4 ? COLORS.tntRed : count === 3 ? COLORS.gemAmethyst : COLORS.flagGold;
+    const x = VIEW.W / 2;
+    const y = PLAY.y + 48;
+
+    if (this.comboText && this.comboText.active) {
+      this.tweens.killTweensOf(this.comboText);
+      this.comboText.setText(label);
+      this.comboText.setColor(css(color));
+      this.comboText.setAlpha(1).setScale(0.7);
+      this.tweens.add({
+        targets: this.comboText,
+        scale: 1.2,
+        duration: 160,
+        ease: "Back.out",
+        onComplete: () => {
+          if (!this.comboText) return;
+          this.tweens.add({
+            targets: this.comboText,
+            scale: 1,
+            duration: 90,
+          });
+        },
+      });
+      return;
+    }
+
+    this.comboText = this.add
+      .text(x, y, label, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "28px",
+        color: css(color),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 5,
+        letterSpacing: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(43)
+      .setScale(0.45)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: this.comboText,
+      alpha: 1,
+      scale: 1.18,
+      duration: 200,
+      ease: "Back.out",
+      onComplete: () => {
+        if (!this.comboText) return;
+        this.tweens.add({
+          targets: this.comboText,
+          scale: 1,
+          duration: 100,
+        });
+      },
+    });
+    // Hold then fade; later hits refresh via the active-text branch above
+    this.time.delayedCall(1100, () => {
+      if (!this.comboText || !this.comboText.active) return;
+      const t = this.comboText;
+      this.tweens.add({
+        targets: t,
+        alpha: 0,
+        y: t.y - 18,
+        duration: 280,
+        onComplete: () => {
+          t.destroy();
+          if (this.comboText === t) this.comboText = undefined;
+        },
+      });
+    });
+  }
+
+  /** Soft pulse ring on gem + edge vignette when a stone flies within GEM_HUM_PX. */
+  private updateGemProximity(): void {
+    if (this.ended || this.gemHp <= 0 || this.projectiles.length === 0) {
+      this.clearGemHum();
+      return;
+    }
+    const gx = this.built.gemBody.position.x;
+    const gy = this.built.gemBody.position.y;
+    let minDist = Infinity;
+    for (const pr of this.projectiles) {
+      // Only hum while a stone is still flying (not settled/sleeping off-screen)
+      if (pr.body.isSleeping) continue;
+      if (pr.body.position.y > PLAY.y + PLAY.h + 60) continue;
+      const d = Math.hypot(pr.body.position.x - gx, pr.body.position.y - gy);
+      if (d < minDist) minDist = d;
+    }
+    if (minDist > GEM_HUM_PX) {
+      this.clearGemHum();
+      return;
+    }
+    const strength = Phaser.Math.Clamp(1 - minDist / GEM_HUM_PX, 0, 1);
+    // Ease toward target so the hum breathes instead of flickering
+    this.gemHumStrength = this.gemHumStrength * 0.65 + strength * 0.35;
+    this.drawGemHum(gx, gy, this.gemHumStrength);
+  }
+
+  private drawGemHum(gx: number, gy: number, strength: number): void {
+    const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 90);
+    const ringR = 18 + strength * 28 + pulse * 4 * strength;
+    const g = this.gemHumG;
+    g.clear();
+    g.lineStyle(3 + strength * 3, COLORS.gemGlow, 0.25 + strength * 0.45 * pulse);
+    g.strokeCircle(gx, gy, ringR);
+    g.lineStyle(1.5, COLORS.gemAmethyst, 0.2 + strength * 0.35 * pulse);
+    g.strokeCircle(gx, gy, ringR * 0.72);
+    g.fillStyle(COLORS.gemGlow, 0.04 + strength * 0.08 * pulse);
+    g.fillCircle(gx, gy, ringR * 0.55);
+
+    // Soft edge vignette: darken corners so attention snaps to the gem
+    const v = this.vignetteG;
+    v.clear();
+    const a = 0.08 + strength * 0.22;
+    v.fillStyle(COLORS.ink, a);
+    // Four edge bands (cheap vignette without full-screen gradient texture)
+    const band = 36 + strength * 28;
+    v.fillRect(0, 0, VIEW.W, band);
+    v.fillRect(0, VIEW.H - band, VIEW.W, band);
+    v.fillRect(0, band, band, VIEW.H - band * 2);
+    v.fillRect(VIEW.W - band, band, band, VIEW.H - band * 2);
+    this.vignetteG.setAlpha(1);
+
+    // Gem sprite micro-pulse for power fantasy
+    if (this.built.gemSprite.visible) {
+      const s = 1 + strength * 0.08 * pulse;
+      this.built.gemSprite.setScale(s);
+      this.built.gemGlow.setScale(s * 1.15);
+      this.built.gemGlow.setAlpha(0.55 + strength * 0.35 * pulse);
+    }
+  }
+
+  private clearGemHum(): void {
+    const restoreGem = (): void => {
+      if (!this.built?.gemSprite?.visible) return;
+      this.built.gemSprite.setScale(1);
+      this.built.gemGlow.setScale(1);
+      this.built.gemGlow.setAlpha(0.22);
+    };
+    if (this.gemHumStrength < 0.02) {
+      this.gemHumG.clear();
+      this.vignetteG.clear();
+      this.vignetteG.setAlpha(0);
+      this.gemHumStrength = 0;
+      restoreGem();
+      return;
+    }
+    // Decay out smoothly
+    this.gemHumStrength *= 0.82;
+    if (this.gemHumStrength < 0.02) {
+      this.gemHumStrength = 0;
+      this.gemHumG.clear();
+      this.vignetteG.clear();
+      this.vignetteG.setAlpha(0);
+      restoreGem();
+    } else if (this.built?.gemBody) {
+      const gp = this.built.gemBody.position;
+      this.drawGemHum(gp.x, gp.y, this.gemHumStrength);
+    }
   }
 
   // ---------- collisions & piece behaviour ----------
@@ -638,6 +944,7 @@ export class Raid extends Phaser.Scene {
       case "bastion": {
         if (relSpeed > WALL_CHIP_SPEED) {
           this.chipPiece(ent, 1);
+          this.registerComboHit(`${ent.kind}:${ent.body.id}`);
           sfx.wallHit(ent.kind === "bastion" ? "bastion" : "wall", Math.min(1, relSpeed / 14));
           if (relSpeed > HITSTOP_THRESHOLD) this.triggerHitStop(false);
         } else if (relSpeed > 3) {
@@ -652,6 +959,7 @@ export class Raid extends Phaser.Scene {
           sfx.wallHit("generic", 0.7);
           this.cameras.main.shake(90, 0.004);
           this.flipperHits += 1;
+          this.registerComboHit(`flipper:${ent.body.id}`);
         }
         break;
       }
@@ -665,6 +973,8 @@ export class Raid extends Phaser.Scene {
       default:
         if (relSpeed > 5 && other.label === "stone") {
           sfx.wallHit("generic", 0.35);
+          // Dynamic clutter (ramps, planks, etc.) still counts toward combo
+          this.registerComboHit(`piece:${ent.body.id}`);
         }
         break;
     }
@@ -706,6 +1016,7 @@ export class Raid extends Phaser.Scene {
   private explode(keg: PieceEntity): void {
     keg.exploded = true;
     this.tntExplosions += 1;
+    this.registerComboHit(`tnt:${keg.body.id}`);
     const ex = keg.body.position.x;
     const ey = keg.body.position.y;
 
@@ -761,6 +1072,7 @@ export class Raid extends Phaser.Scene {
     this.prevGemHp = this.gemHp;
     this.gemHp = Math.max(0, this.gemHp - dmg);
     this.gemHitThisShot = true;
+    this.registerComboHit("gem");
     if (this.shotsUsed >= PROJECTILES_PER_RAID) {
       this.lastShotGemHit = true;
       if (!this.clutchStamped) {
@@ -905,8 +1217,9 @@ export class Raid extends Phaser.Scene {
     syncKeepSprites(this.built);
     this.updateProjectileTrails();
     this.processExplosions();
+    this.updateGemProximity();
 
-    // aim arc keeps pulsing while held
+    // Trajectory ghost dots + power meter refresh every frame while stretching
     if (this.aiming) {
       this.drawAim(this.loadedStone.x, this.loadedStone.y);
     }
@@ -948,6 +1261,12 @@ export class Raid extends Phaser.Scene {
     this.ended = true;
     this.canAim = false;
     this.time.timeScale = 1;
+    this.cameras.main.setZoom(1);
+    this.clearGemHum();
+    this.gemHumStrength = 0;
+    this.gemHumG.clear();
+    this.vignetteG.clear();
+    this.vignetteG.setAlpha(0);
     sfx.stopStretch();
     const rec = this.recorder.finish();
     const summary: RaidResultSummary = {
