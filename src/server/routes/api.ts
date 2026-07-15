@@ -12,7 +12,8 @@ import { DAILY_SHOTS, PROJECTILES_PER_RAID, RAID_TOKEN_TTL_S, RATING_BAND } from
 import { budgetForRating, isComplete, layoutCost, validateLayout } from "../core/economy";
 import { validateReplay } from "../core/validation";
 import { settleRaid } from "../core/settle";
-import { ensureSeed } from "../core/seed";
+import { ensureSeed, seedKeepIds } from "../core/seed";
+import { runGhostRaid } from "../core/ghostSiege";
 import {
   createRaidToken,
   getInboxEntries,
@@ -252,10 +253,33 @@ api.put("/keep", async (c) => {
   };
 
   await saveKeep(keep, existing ? undefined : Date.now());
-  if (!existing) await setUserKeepId(username, keepId);
+  if (!existing) {
+    await setUserKeepId(username, keepId);
+    // Magic: first keep instantly earns a real ghost Night Report (demo-ready Hook).
+    void welcomeGhostRaid(keep).catch((err) =>
+      console.error("[api] welcome ghost raid failed:", err)
+    );
+  }
 
   return c.json({ keep, cost: layoutCost(layout), budget });
 });
+
+/** One AI ghost siege against a brand-new keep so overnight drama exists immediately. */
+async function welcomeGhostRaid(keep: Keep): Promise<void> {
+  await ensureSeed();
+  const seeds = seedKeepIds();
+  if (seeds.length === 0) return;
+  const aiKeepId = seeds[Math.floor(Math.random() * seeds.length)]!;
+  const aiKeep = await getKeep(aiKeepId);
+  if (!aiKeep) return;
+  const replay = runGhostRaid(keep, aiKeep.owner);
+  const check = validateReplay(replay, keep.layout);
+  if (!check.ok) {
+    console.error("[api] welcome ghost invalid:", check.reason);
+    return;
+  }
+  await settleRaid(replay, keep);
+}
 
 // ---------------------------------------------------------------------------
 // GET /api/keep/:id — fetch a target keep for raiding
