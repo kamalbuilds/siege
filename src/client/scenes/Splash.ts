@@ -148,14 +148,15 @@ export class Splash extends Phaser.Scene {
       g.fillRect(cx + ox, baseY - 28, 6, 8);
     }
 
-    // flag
-    const flag = this.add
-      .triangle(cx + 4, baseY - 52, 0, 18, 16, 9, 0, 0, COLORS.flagGold)
-      .setDepth(4)
-      .setOrigin(0, 0.5);
+    // flag (graphics triangle, flaps via scaleX)
+    const flag = this.add.graphics().setDepth(4);
+    flag.fillStyle(COLORS.flagGold, 1);
+    flag.fillTriangle(cx + 2, baseY - 58, cx + 20, baseY - 48, cx + 2, baseY - 38);
+    flag.lineStyle(1.5, COLORS.ink, 0.9);
+    flag.strokeTriangle(cx + 2, baseY - 58, cx + 20, baseY - 48, cx + 2, baseY - 38);
     this.tweens.add({
       targets: flag,
-      scaleX: { from: 1, to: 0.82 },
+      scaleX: { from: 1, to: 0.78 },
       duration: 900,
       yoyo: true,
       repeat: -1,
@@ -183,10 +184,9 @@ export class Splash extends Phaser.Scene {
       ease: "Sine.easeInOut",
     });
 
-    // soft float of whole keep cluster
-    const floatTargets = [g, flag, gem, glow];
+    // soft float of gem + glow (keep walls stay planted)
     this.tweens.add({
-      targets: floatTargets,
+      targets: [gem, glow],
       y: "-=6",
       duration: 1400,
       yoyo: true,

@@ -23,29 +23,51 @@
           <span class="ticker" id="ticker">the keeps are waking</span>
         </div>
 
-        <div class="diorama">
-          <!-- hand-drawn mini-keep silhouette (inline SVG, no emoji) -->
-          <svg viewBox="0 0 300 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <div class="diorama" id="diorama">
+          <svg class="keep-svg" viewBox="0 0 300 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <defs>
+              <radialGradient id="gemGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#e9c3ff" stop-opacity="0.9" />
+                <stop offset="55%" stop-color="#b267e6" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#b267e6" stop-opacity="0" />
+              </radialGradient>
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
             <rect x="0" y="118" width="300" height="32" fill="#3b5a47" />
-            <g fill="#8a8377" stroke="#2b2233" stroke-width="2">
+            <ellipse class="felt-pulse" cx="150" cy="128" rx="110" ry="14" fill="#466b55" opacity="0.45" />
+            <g class="keep-bob" fill="#8a8377" stroke="#2b2233" stroke-width="2">
               <rect x="70" y="70" width="160" height="52" />
               <rect x="58" y="52" width="24" height="70" />
               <rect x="218" y="52" width="24" height="70" />
               <rect x="140" y="40" width="20" height="82" />
             </g>
-            <g fill="#5c574e">
+            <g class="keep-bob" fill="#5c574e">
               <rect x="58" y="46" width="6" height="8" /><rect x="70" y="46" width="6" height="8" />
               <rect x="218" y="46" width="6" height="8" /><rect x="230" y="46" width="6" height="8" />
             </g>
-            <polygon points="150,20 158,40 142,40" fill="#e0a83b" stroke="#2b2233" stroke-width="1.5" />
-            <polygon points="150,86 168,100 150,114 132,100" fill="#b267e6" stroke="#2b2233" stroke-width="2" />
-            <polygon points="150,93 159,100 150,107 141,100" fill="#e9c3ff" />
+            <g class="flag-wave">
+              <polygon points="150,20 168,32 150,40" fill="#e0a83b" stroke="#2b2233" stroke-width="1.5" />
+            </g>
+            <circle class="gem-halo" cx="150" cy="100" r="28" fill="url(#gemGlow)" />
+            <g class="gem-pulse" filter="url(#softGlow)">
+              <polygon points="150,86 168,100 150,114 132,100" fill="#b267e6" stroke="#2b2233" stroke-width="2" />
+              <polygon points="150,93 159,100 150,107 141,100" fill="#e9c3ff" />
+            </g>
           </svg>
+          <div class="overnight-badge" id="overnight" hidden>
+            <span id="overnight-n">0</span> RAIDS OVERNIGHT
+          </div>
         </div>
 
         <p class="teaser" id="teaser">Reading your keep&hellip;</p>
 
-        <button class="cta" id="cta">
+        <button class="cta" id="cta" type="button">
           <svg class="sword" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <polygon points="12,1 9,15 15,15" fill="#f2e9d5" stroke="#2b2233" stroke-width="1" />
             <rect x="6" y="14" width="12" height="3" fill="#6b4a2b" />
