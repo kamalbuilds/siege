@@ -13,6 +13,8 @@
  */
 import * as Phaser from "phaser";
 import type { Keep, Replay, RaidResultSummary } from "../../shared/types";
+import type { SnooCrest } from "../../shared/crest";
+import { formatRenownScore } from "../../shared/crest";
 import {
   GEM_MAX_HP,
   PROJECTILES_PER_RAID,
@@ -35,6 +37,7 @@ import { api } from "../lib/net";
 import { sfx } from "../lib/sfx";
 import {
   buildBragCopy,
+  formatUser,
   generateRaidOneLiner,
   shareToFeedOrClipboard,
   showTitleStamp,
@@ -74,12 +77,19 @@ type Projectile = {
   sparkEmitter: Phaser.GameObjects.Particles.ParticleEmitter | undefined;
 };
 
-export type RaidData = { keep: Keep; firstSession?: boolean; isRevenge?: boolean };
+export type RaidData = {
+  keep: Keep;
+  firstSession?: boolean;
+  isRevenge?: boolean;
+  /** Defender SnooCrest when matchmake returned identity (friend raid). */
+  defenderCrest?: SnooCrest;
+};
 
 export class Raid extends Phaser.Scene {
   private keep!: Keep;
   private isRevenge = false;
   private firstSession = false;
+  private defenderCrest: SnooCrest | undefined;
   private built!: BuiltKeep;
   private recorder = new Recorder();
 
@@ -143,6 +153,7 @@ export class Raid extends Phaser.Scene {
     this.keep = data.keep;
     this.firstSession = data.firstSession ?? false;
     this.isRevenge = data.isRevenge ?? false;
+    this.defenderCrest = data.defenderCrest;
     this.gemHp = GEM_MAX_HP;
     this.prevGemHp = GEM_MAX_HP;
     this.shotsUsed = 0;
@@ -187,8 +198,7 @@ export class Raid extends Phaser.Scene {
     this.built = buildKeepBodies(this, this.keep.layout);
     this.matter.world.setBounds(PLAY.x, PLAY.y, PLAY.w, PLAY.h);
 
-    const badge = attackerBadge(this, PLAY.x + 22, HUD_Y + 24, this.keep.owner, this.keep.isAi);
-    badge.setDepth(20);
+    this.paintDefenderHud();
     this.hpBar = new HpBar(this, VIEW.W / 2 + 40, HUD_Y + 20);
     this.hpBar.update(this.gemHp, GEM_MAX_HP);
     this.lootHudTarget = { x: VIEW.W / 2 + 40, y: HUD_Y + 20 };
@@ -245,6 +255,64 @@ export class Raid extends Phaser.Scene {
       .setAngle(-8);
   }
 
+  /**
+   * Persistent defender identity on the wood HUD: big CRACKING u/name + optional crest renown.
+   * Complements the one-shot title stamp so the target never goes anonymous mid-raid.
+   */
+  private paintDefenderHud(): void {
+    const defName = formatUser(this.keep.owner, this.keep.isAi);
+    const verb = this.isRevenge ? "REVENGE" : "CRACKING";
+    const crest = this.defenderCrest;
+
+    const badge = attackerBadge(this, PLAY.x + 22, HUD_Y + 18, this.keep.owner, this.keep.isAi);
+    badge.setDepth(20);
+
+    // Big readable target line under the title band
+    const crackLine = this.add
+      .text(VIEW.W / 2, HUD_Y + 52, `${verb} ${defName}`, {
+        fontFamily: FONT_DISPLAY,
+        fontSize: "15px",
+        color: css(COLORS.flagGold),
+        fontStyle: "bold",
+        stroke: css(COLORS.ink),
+        strokeThickness: 4,
+        letterSpacing: 0.5,
+      })
+      .setOrigin(0.5)
+      .setDepth(21);
+
+    if (crest && !this.keep.isAi) {
+      const renownBits = [
+        crest.renownLabel,
+        formatRenownScore(crest.totalKarma),
+        crest.accountAgeYears > 0 ? `${crest.accountAgeYears}y` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      this.add
+        .text(VIEW.W / 2, HUD_Y + 68, renownBits, {
+          fontFamily: FONT_BODY,
+          fontSize: "11px",
+          color: css(COLORS.parchmentLo),
+          stroke: css(COLORS.ink),
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(21)
+        .setAlpha(0.92);
+    }
+
+    // Soft pulse so the target never fades into the wood frame
+    this.tweens.add({
+      targets: crackLine,
+      alpha: 0.78,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.easeInOut",
+    });
+  }
+
   private async reserveThenArm(): Promise<void> {
     try {
       const r = await api.raidStart(this.keep.id);
@@ -260,7 +328,7 @@ export class Raid extends Phaser.Scene {
     this.noteText?.destroy();
     this.noteText = undefined;
     // Personal drama stamp: you are cracking a named keep (judge #1 for SIEGE UX)
-    const defName = this.keep.isAi ? this.keep.owner : `u/${this.keep.owner}`;
+    const defName = formatUser(this.keep.owner, this.keep.isAi);
     showTitleStamp(this, this.isRevenge ? `REVENGE · ${defName}` : `CRACKING ${defName}`, COLORS.flagGold, {
       size: 36,
       holdMs: 520,

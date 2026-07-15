@@ -16,6 +16,8 @@ import { formatUser } from "../lib/viral";
 const TAP_MIN = 44;
 
 export class Home extends Phaser.Scene {
+  private friendRaidOverlay: HTMLDivElement | null = null;
+
   constructor() {
     super("Home");
   }
@@ -32,6 +34,7 @@ export class Home extends Phaser.Scene {
     this.loadPreview();
     // Snapshot after paint so next session can trend against this one
     store.snapshotRating();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.closeFriendRaidForm());
   }
 
   /** Subtle parchment dust / grit floating over the felt (atmosphere only). */
@@ -477,6 +480,20 @@ export class Home extends Phaser.Scene {
     if (unread > 0) {
       // Giant "someone raided you" CTA — primary, full width, pulse
       const nightY = HUD_Y + 40;
+      const firstRaider = store.profile.lastRaiders?.[0];
+      const firstName = firstRaider
+        ? formatUser(firstRaider.attacker, firstRaider.attackerIsAi)
+        : null;
+      let nightSub: string;
+      if (firstName && unread === 1) {
+        nightSub = `${firstName} raided your keep`;
+      } else if (firstName && unread > 1) {
+        nightSub = `${firstName} + ${unread - 1} more overnight`;
+      } else if (unread === 1) {
+        nightSub = "Someone raided your keep";
+      } else {
+        nightSub = `${unread} raiders hit you overnight`;
+      }
       const nightBtn = button(
         this,
         VIEW.W / 2,
@@ -490,7 +507,7 @@ export class Home extends Phaser.Scene {
           textColor: COLORS.parchment,
           icon: "tex-sword",
           size: 18,
-          subtitle: unread === 1 ? "Someone raided your keep" : `${unread} raiders hit you overnight`,
+          subtitle: nightSub,
           subtitleColor: COLORS.parchment,
         }
       );
@@ -604,34 +621,138 @@ export class Home extends Phaser.Scene {
     }
   }
 
-  /** Prompt for u/username and matchmake their keep (friend challenge). */
-  private async startFriendRaid(): Promise<void> {
+  /** Open in-game friend raid form (no window.prompt; Reddit webview hostile). */
+  private startFriendRaid(): void {
     if (store.profile.shotsLeft <= 0) {
       toast("No shots left today. Come back tomorrow.");
       return;
     }
-    const raw =
-      typeof window !== "undefined"
-        ? window.prompt("Raid a friend — enter their Reddit username (no u/)")
-        : null;
-    const name = (raw ?? "").trim().replace(/^u\//i, "");
-    if (!name) return;
-    if (!/^[A-Za-z0-9_-]{2,32}$/.test(name)) {
-      toast("That does not look like a Reddit username.");
-      return;
+    this.showFriendRaidForm();
+  }
+
+  private closeFriendRaidForm(): void {
+    if (this.friendRaidOverlay) {
+      this.friendRaidOverlay.remove();
+      this.friendRaidOverlay = null;
     }
+  }
+
+  /** Wood/parchment DOM overlay: username + RAID. Calls matchmake({ challengeUsername }). */
+  private showFriendRaidForm(): void {
+    this.closeFriendRaidForm();
+    if (typeof document === "undefined") return;
+
+    const host = document.getElementById("game-root") ?? document.body;
+    const overlay = document.createElement("div");
+    overlay.className = "siege-friend-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Raid a friend");
+    overlay.innerHTML = `
+      <form class="siege-friend-card" data-friend-raid-form>
+        <h2 class="siege-friend-title">RAID A FRIEND</h2>
+        <p class="siege-friend-sub">Enter their Reddit username</p>
+        <div class="siege-friend-row">
+          <span class="siege-friend-prefix">u/</span>
+          <input
+            class="siege-friend-input"
+            name="friend"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="32"
+            placeholder="username"
+            aria-label="Reddit username"
+          />
+        </div>
+        <div class="siege-friend-actions">
+          <button type="button" class="siege-friend-cancel" data-cancel>CANCEL</button>
+          <button type="submit" class="siege-friend-raid" data-raid>RAID</button>
+        </div>
+        <p class="siege-friend-status" data-status hidden></p>
+      </form>
+    `;
+
+    const form = overlay.querySelector<HTMLFormElement>("[data-friend-raid-form]");
+    const input = overlay.querySelector<HTMLInputElement>("input[name=friend]");
+    const status = overlay.querySelector<HTMLElement>("[data-status]");
+    const raidBtn = overlay.querySelector<HTMLButtonElement>("[data-raid]");
+    const cancelBtn = overlay.querySelector<HTMLButtonElement>("[data-cancel]");
+
+    const setStatus = (msg: string, ok = false) => {
+      if (!status) return;
+      status.hidden = !msg;
+      status.textContent = msg;
+      status.dataset.ok = ok ? "1" : "0";
+    };
+
+    cancelBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      this.closeFriendRaidForm();
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) this.closeFriendRaidForm();
+    });
+
+    form?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = (input?.value ?? "").trim().replace(/^u\//i, "");
+      if (!name) {
+        setStatus("Enter a Reddit username.");
+        input?.focus();
+        return;
+      }
+      if (!/^[A-Za-z0-9_-]{2,32}$/.test(name)) {
+        setStatus("That does not look like a Reddit username.");
+        return;
+      }
+      void this.submitFriendRaid(name, {
+        setStatus,
+        setBusy: (busy) => {
+          if (raidBtn) raidBtn.disabled = busy;
+          if (input) input.disabled = busy;
+        },
+      });
+    });
+
+    host.appendChild(overlay);
+    this.friendRaidOverlay = overlay;
+    // Focus after paint so mobile keyboard can open
+    this.time.delayedCall(40, () => input?.focus());
+  }
+
+  private async submitFriendRaid(
+    name: string,
+    ui: { setStatus: (msg: string, ok?: boolean) => void; setBusy: (busy: boolean) => void }
+  ): Promise<void> {
+    ui.setBusy(true);
+    ui.setStatus("Finding their keep…", true);
     try {
       const target = await api.matchmake({ challengeUsername: name });
       store.raidTarget = target.keep;
-      this.scene.start("Raid", { keep: target.keep, isRevenge: true });
+      this.closeFriendRaidForm();
+      this.scene.start("Raid", {
+        keep: target.keep,
+        defenderCrest: target.crest,
+      });
       toast(`Raiding u/${name}'s keep.`);
     } catch (err) {
       console.error("[Home] friend raid failed:", err);
       const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("FRIEND_NO_KEEP")) toast(`u/${name} has no keep yet. Send them a challenge.`);
-      else if (msg.includes("SELF_RAID")) toast("You cannot raid yourself.");
-      else if (msg.includes("ALREADY_RAIDED")) toast("You already raided them today.");
-      else toast(`Could not find u/${name}'s keep.`);
+      ui.setBusy(false);
+      if (msg.includes("FRIEND_NO_KEEP")) {
+        ui.setStatus(`u/${name} has no keep yet. Send them a dare.`);
+      } else if (msg.includes("SELF_RAID")) {
+        ui.setStatus("You cannot raid yourself.");
+      } else if (msg.includes("ALREADY_RAIDED")) {
+        ui.setStatus("You already raided them today.");
+      } else if (msg.includes("TARGET_SHIELDED")) {
+        ui.setStatus(`u/${name}'s keep is shielded right now.`);
+      } else {
+        ui.setStatus(`Could not find u/${name}'s keep.`);
+      }
     }
   }
 }

@@ -9,6 +9,7 @@ body {
 }
 
 #game-root {
+  position: relative;
   width: 100vw;
   height: 100vh;
   display: flex;
@@ -18,4 +19,122 @@ body {
 
 #game-root canvas {
   display: block;
+}
+
+/* Friend raid form (in-game DOM overlay, wood/parchment, matches tabletop UI) */
+.siege-friend-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(43, 34, 51, 0.72);
+  font-family: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  pointer-events: auto;
+}
+
+.siege-friend-card {
+  width: min(320px, calc(100% - 32px));
+  padding: 16px 16px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #ede3ce 0%, #d8cbae 100%);
+  border: 2px solid #2b2233;
+  box-shadow:
+    0 4px 0 #4c331d,
+    0 12px 28px rgba(43, 34, 51, 0.45);
+}
+
+.siege-friend-title {
+  margin: 0 0 4px;
+  font-family: Cinzel, Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #2b2233;
+  text-align: center;
+}
+
+.siege-friend-sub {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: #5c574e;
+  text-align: center;
+}
+
+.siege-friend-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.siege-friend-prefix {
+  font-size: 14px;
+  font-weight: 700;
+  color: #4c331d;
+  flex-shrink: 0;
+}
+
+.siege-friend-input {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid rgba(43, 34, 51, 0.45);
+  border-radius: 8px;
+  padding: 10px 10px;
+  font-size: 15px;
+  background: #fffef8;
+  color: #2b2233;
+  font-family: inherit;
+  outline: none;
+}
+
+.siege-friend-input:focus {
+  border-color: #e0a83b;
+  box-shadow: 0 0 0 2px rgba(224, 168, 59, 0.35);
+}
+
+.siege-friend-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.siege-friend-raid,
+.siege-friend-cancel {
+  flex: 1;
+  border-radius: 8px;
+  border: 1.5px solid #2b2233;
+  padding: 11px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  font-family: Cinzel, Georgia, serif;
+}
+
+.siege-friend-raid {
+  background: #e0a83b;
+  color: #2b2233;
+}
+
+.siege-friend-raid:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.siege-friend-cancel {
+  background: #5c574e;
+  color: #ede3ce;
+}
+
+.siege-friend-status {
+  margin: 10px 0 0;
+  min-height: 16px;
+  font-size: 12px;
+  color: #c6503c;
+  text-align: center;
+}
+
+.siege-friend-status[data-ok="1"] {
+  color: #3b5a47;
 }

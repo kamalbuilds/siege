@@ -111,7 +111,13 @@ export const api = {
   matchmake(opts?: {
     revengeTargetKeepId?: string;
     challengeUsername?: string;
-  }): Promise<TargetKeepResponse & { revenge?: boolean; friendChallenge?: boolean }> {
+  }): Promise<
+    TargetKeepResponse & {
+      revenge?: boolean;
+      friendChallenge?: boolean;
+      crest?: import("../../shared/crest").SnooCrest;
+    }
+  > {
     const body: { revengeTargetKeepId?: string; challengeUsername?: string } = {};
     if (opts?.revengeTargetKeepId != null && opts.revengeTargetKeepId !== "") {
       body.revengeTargetKeepId = opts.revengeTargetKeepId;
@@ -119,13 +125,16 @@ export const api = {
     if (opts?.challengeUsername != null && opts.challengeUsername !== "") {
       body.challengeUsername = opts.challengeUsername;
     }
-    return jsonFetch<TargetKeepResponse & { revenge?: boolean; friendChallenge?: boolean }>(
-      "/api/matchmake",
-      {
-        method: "POST",
-        body: JSON.stringify(body),
+    return jsonFetch<
+      TargetKeepResponse & {
+        revenge?: boolean;
+        friendChallenge?: boolean;
+        crest?: import("../../shared/crest").SnooCrest;
       }
-    );
+    >("/api/matchmake", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
   },
   // CONTRACT-GAP: revenge target passed via optional { targetKeepId } (spec
   // §6.5 revenge exception); server ignores it for normal matchmaking.

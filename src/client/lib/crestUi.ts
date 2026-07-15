@@ -38,7 +38,7 @@ export function friendChallengeHtml(placeholder: string): string {
       <div class="friend-challenge-row">
         <span class="friend-u-prefix">u/</span>
         <input id="friend-u" class="friend-u-input" name="friend" type="text" autocomplete="off" maxlength="32" placeholder="${esc(placeholder)}" />
-        <button type="submit" class="friend-go">COPY CHALLENGE</button>
+        <button type="submit" class="friend-go">POST DARE</button>
       </div>
       <p class="friend-challenge-status" data-friend-status hidden></p>
     </form>
@@ -113,9 +113,9 @@ export function wireFriendChallenge(
       if (status) {
         status.hidden = false;
         if (posted) {
-          status.textContent = `Challenge posted on this post + copied for u/${raw}.`;
+          status.textContent = `Dare posted on this post + copied for u/${raw}.`;
         } else if (ok) {
-          status.textContent = `Challenge for u/${raw} copied. Paste it in chat or a comment.`;
+          status.textContent = `Dare for u/${raw} copied. Paste it in chat or a comment.`;
         } else {
           status.textContent = text;
         }
