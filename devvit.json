@@ -24,8 +24,8 @@
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "siege game",
+        "label": "Create SIEGE demo post",
+        "description": "Creates a post with a real title (not a template)",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
